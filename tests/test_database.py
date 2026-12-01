@@ -1,8 +1,5 @@
 import pytest
 
-import src.database.connection as db_connection
-
-from src.database.schema import create_tables
 from src.database.operations import (
     create_user,
     get_user,
@@ -20,23 +17,11 @@ from src.database.operations import (
     get_viewing_history,
     set_library_favourite,
     save_recommendation_feedback,
-get_recommendation_feedback,
-remove_recommendation_feedback,
+    get_recommendation_feedback,
+    remove_recommendation_feedback,
+    update_viewing_rating,
+    clear_viewing_rating,
 )
-
-
-@pytest.fixture
-def test_db(tmp_path, monkeypatch):
-    """
-    Give each test its own temporary SQLite database.
-    """
-    monkeypatch.setattr(
-        db_connection,
-        "DATABASE_PATH",
-        tmp_path / "test_database.db"
-    )
-
-    create_tables()
 
 
 def test_create_and_get_user(test_db):
@@ -177,9 +162,19 @@ def test_viewing_history_media_filter(test_db):
 
     assert len(movie_history) == 1
     assert movie_history[0]["media_type"] == "movie"
-    
-    
-    
+
+
+def test_viewing_history_limit_none_returns_complete_history(test_db):
+    user_id = create_user("complete_history_user")
+
+    for tmdb_id in range(1, 26):
+        add_viewing_history(user_id, tmdb_id, "movie", 7)
+
+    history = get_viewing_history(user_id, limit=None)
+
+    assert len(history) == 25
+    assert {entry["tmdb_id"] for entry in history} == set(range(1, 26))
+
 
 def test_favourite_is_independent_of_status(test_db):
     user_id = create_user("favourite_user")
@@ -241,9 +236,8 @@ def test_adding_existing_tv_show_preserves_progress(test_db):
 
     assert library[0]["current_season"] == 2
     assert library[0]["current_episode"] == 5
-    
-    
-    
+
+
 def test_save_and_get_recommendation_feedback(test_db):
     user_id = create_user("feedback_user")
 
@@ -328,9 +322,9 @@ def test_recommendation_feedback_validation(test_db):
     with pytest.raises(ValueError):
         save_recommendation_feedback(
             -1, 550, "movie", "liked"
-        )    
-    
-    
+        )
+
+
 def test_recommendation_feedback_is_user_specific(test_db):
     user_one = create_user("feedback_owner")
     user_two = create_user("other_user")
@@ -339,4 +333,208 @@ def test_recommendation_feedback_is_user_specific(test_db):
         user_one, 550, "movie", "liked"
     )
 
-    assert get_recommendation_feedback(user_two) == []    
+    assert get_recommendation_feedback(user_two) == []
+
+
+def test_update_viewing_rating(test_db):
+    user_id = create_user("update_rating_user")
+
+    add_viewing_history(user_id, 550, "movie", 9)
+
+    result = update_viewing_rating(user_id, 550, "movie", 3)
+
+    assert result is True
+
+    history = get_viewing_history(user_id)
+
+    assert len(history) == 1
+    assert history[0]["rating"] == 3
+
+
+def test_update_viewing_rating_sets_rating_on_unrated_entry(test_db):
+    user_id = create_user("rate_unrated_user")
+
+    add_viewing_history(user_id, 550, "movie")
+
+    assert get_viewing_history(user_id)[0]["rating"] is None
+
+    assert update_viewing_rating(user_id, 550, "movie", 7) is True
+
+    assert get_viewing_history(user_id)[0]["rating"] == 7
+
+
+def test_clear_viewing_rating(test_db):
+    user_id = create_user("clear_rating_user")
+
+    add_viewing_history(user_id, 550, "movie", 9)
+
+    result = clear_viewing_rating(user_id, 550, "movie")
+
+    assert result is True
+
+    history = get_viewing_history(user_id)
+
+    assert len(history) == 1
+    assert history[0]["rating"] is None
+
+
+def test_clear_viewing_rating_twice_still_returns_true(test_db):
+    user_id = create_user("clear_twice_user")
+
+    add_viewing_history(user_id, 550, "movie", 9)
+
+    assert clear_viewing_rating(user_id, 550, "movie") is True
+    assert clear_viewing_rating(user_id, 550, "movie") is True
+
+
+def test_rating_functions_return_false_for_missing_title(test_db):
+    user_id = create_user("missing_title_user")
+
+    assert update_viewing_rating(user_id, 550, "movie", 8) is False
+    assert clear_viewing_rating(user_id, 550, "movie") is False
+
+    assert get_viewing_history(user_id) == []
+
+
+def test_update_viewing_rating_changes_every_entry_of_a_title(test_db):
+    user_id = create_user("rewatch_update_user")
+
+    add_viewing_history(user_id, 550, "movie", 4)
+    add_viewing_history(user_id, 550, "movie", 9)
+
+    assert update_viewing_rating(user_id, 550, "movie", 6) is True
+
+    history = get_viewing_history(user_id, limit=None)
+
+    assert len(history) == 2
+    assert [entry["rating"] for entry in history] == [6, 6]
+
+
+def test_clear_viewing_rating_changes_every_entry_of_a_title(test_db):
+    user_id = create_user("rewatch_clear_user")
+
+    add_viewing_history(user_id, 550, "movie", 4)
+    add_viewing_history(user_id, 550, "movie", 9)
+
+    assert clear_viewing_rating(user_id, 550, "movie") is True
+
+    history = get_viewing_history(user_id, limit=None)
+
+    assert len(history) == 2
+    assert [entry["rating"] for entry in history] == [None, None]
+
+
+def test_update_viewing_rating_is_user_specific(test_db):
+    user_one = create_user("rating_owner")
+    user_two = create_user("rating_bystander")
+
+    add_viewing_history(user_one, 550, "movie", 9)
+    add_viewing_history(user_two, 550, "movie", 9)
+
+    assert update_viewing_rating(user_one, 550, "movie", 2) is True
+
+    assert get_viewing_history(user_one)[0]["rating"] == 2
+    assert get_viewing_history(user_two)[0]["rating"] == 9
+
+
+def test_clear_viewing_rating_is_user_specific(test_db):
+    user_one = create_user("clear_owner")
+    user_two = create_user("clear_bystander")
+
+    add_viewing_history(user_one, 550, "movie", 9)
+    add_viewing_history(user_two, 550, "movie", 9)
+
+    assert clear_viewing_rating(user_one, 550, "movie") is True
+
+    assert get_viewing_history(user_one)[0]["rating"] is None
+    assert get_viewing_history(user_two)[0]["rating"] == 9
+
+
+def test_rating_functions_are_media_type_specific(test_db):
+    user_id = create_user("media_type_user")
+
+    add_viewing_history(user_id, 100, "movie", 9)
+    add_viewing_history(user_id, 100, "tv", 8)
+
+    assert update_viewing_rating(user_id, 100, "movie", 2) is True
+
+    movie = get_viewing_history(user_id, media_type="movie")
+    tv = get_viewing_history(user_id, media_type="tv")
+
+    assert movie[0]["rating"] == 2
+    assert tv[0]["rating"] == 8
+
+    assert clear_viewing_rating(user_id, 100, "movie") is True
+
+    movie = get_viewing_history(user_id, media_type="movie")
+    tv = get_viewing_history(user_id, media_type="tv")
+
+    assert movie[0]["rating"] is None
+    assert tv[0]["rating"] == 8
+
+
+def test_update_viewing_rating_accepts_boundary_values(test_db):
+    user_id = create_user("boundary_user")
+
+    add_viewing_history(user_id, 550, "movie", 5)
+
+    assert update_viewing_rating(user_id, 550, "movie", 0) is True
+    assert get_viewing_history(user_id)[0]["rating"] == 0
+
+    assert update_viewing_rating(user_id, 550, "movie", 10) is True
+    assert get_viewing_history(user_id)[0]["rating"] == 10
+
+
+@pytest.mark.parametrize(
+    "bad_rating",
+    [-1, 10.5, 11, None, True, "9"]
+)
+def test_update_viewing_rating_rejects_invalid_rating(test_db, bad_rating):
+    user_id = create_user("invalid_rating_user")
+
+    add_viewing_history(user_id, 550, "movie", 9)
+
+    with pytest.raises(ValueError):
+        update_viewing_rating(user_id, 550, "movie", bad_rating)
+
+    assert get_viewing_history(user_id)[0]["rating"] == 9
+
+
+@pytest.mark.parametrize(
+    "bad_user_id",
+    [0, -1, "1", None, True]
+)
+def test_rating_functions_reject_invalid_user_id(test_db, bad_user_id):
+    with pytest.raises(ValueError):
+        update_viewing_rating(bad_user_id, 550, "movie", 8)
+
+    with pytest.raises(ValueError):
+        clear_viewing_rating(bad_user_id, 550, "movie")
+
+
+@pytest.mark.parametrize(
+    "bad_tmdb_id",
+    [0, -5, "550", None, True]
+)
+def test_rating_functions_reject_invalid_tmdb_id(test_db, bad_tmdb_id):
+    user_id = create_user("invalid_tmdb_user")
+
+    with pytest.raises(ValueError):
+        update_viewing_rating(user_id, bad_tmdb_id, "movie", 8)
+
+    with pytest.raises(ValueError):
+        clear_viewing_rating(user_id, bad_tmdb_id, "movie")
+
+
+@pytest.mark.parametrize(
+    "bad_media_type",
+    ["anime", "", "Movie", None]
+)
+def test_rating_functions_reject_invalid_media_type(test_db, bad_media_type):
+    user_id = create_user("invalid_media_user")
+
+    with pytest.raises(ValueError):
+        update_viewing_rating(user_id, 550, bad_media_type, 8)
+
+    with pytest.raises(ValueError):
+        clear_viewing_rating(user_id, 550, bad_media_type)

@@ -166,6 +166,7 @@ def discover_movies(
 
     return movies
 
+
 def get_tv_details(tv_id: int) -> dict:
 
     if (
@@ -198,6 +199,8 @@ def get_tv_details(tv_id: int) -> dict:
         "tagline": show.get("tagline"),
         "status": show.get("status")
     }
+
+
 def get_movie_details(movie_id: int) -> dict:
 
     if (
@@ -227,6 +230,8 @@ def get_movie_details(movie_id: int) -> dict:
         "tagline": movie.get("tagline"),
         "status": movie.get("status")
     }
+
+
 def get_similar_movies(movie_id: int, limit: int = 5) -> list[dict]:
 
     if (
@@ -265,7 +270,9 @@ def get_similar_movies(movie_id: int, limit: int = 5) -> list[dict]:
 
     return movies
 
-def get_similar_tv(tv_id, limit=5):
+
+def get_similar_tv(tv_id: int, limit: int = 5) -> list[dict]:
+
     if not isinstance(tv_id, int) or isinstance(tv_id, bool) or tv_id <= 0:
         raise ValueError("tv_id must be a positive integer.")
 
@@ -291,9 +298,15 @@ def get_similar_tv(tv_id, limit=5):
         }
         for show in data.get("results", [])[:limit]
     ]
-    
-    
-def discover_tv(genre=None, year=None, min_rating=None, limit=5):
+
+
+def discover_tv(
+    genre: str | None = None,
+    year: int | None = None,
+    min_rating: float | None = None,
+    limit: int = 5
+) -> list[dict]:
+
     if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 20:
         raise ValueError("limit must be an integer between 1 and 20.")
 
@@ -314,16 +327,19 @@ def discover_tv(genre=None, year=None, min_rating=None, limit=5):
             raise ValueError(
                 "Unsupported TV genre. Choose Action, Comedy, Drama, or Sci-Fi."
             )
+
         params["with_genres"] = genre_map[genre.lower()]
 
     if year is not None:
         if not isinstance(year, int) or isinstance(year, bool) or year < 1900:
             raise ValueError("year must be a valid integer.")
+
         params["first_air_date_year"] = year
 
     if min_rating is not None:
         if not isinstance(min_rating, (int, float)) or isinstance(min_rating, bool) or not 0 <= min_rating <= 10:
             raise ValueError("min_rating must be between 0 and 10.")
+
         params["vote_average.gte"] = min_rating
 
     client = TMDBClient()
@@ -341,4 +357,3 @@ def discover_tv(genre=None, year=None, min_rating=None, limit=5):
         }
         for show in data.get("results", [])[:limit]
     ]
-    

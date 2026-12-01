@@ -14,7 +14,7 @@ class CompanionReply:
 
 
 class CompanionError(Exception):
-    """Safe, user-facing error raised by the companion service."""
+    """Safe, user-facing error raised by a companion service."""
 
     def __init__(self, message: str):
         self.message = message
@@ -34,4 +34,18 @@ class CompanionService(ABC):
 
     @abstractmethod
     def send_message(self, messages: list[dict]) -> CompanionReply:
+        pass
+
+    @abstractmethod
+    def get_rated_titles(self) -> list[dict]:
+        pass
+
+    @abstractmethod
+    def update_rating(
+        self, tmdb_id: int, media_type: str, rating: float
+    ) -> bool:
+        pass
+
+    @abstractmethod
+    def clear_rating(self, tmdb_id: int, media_type: str) -> bool:
         pass

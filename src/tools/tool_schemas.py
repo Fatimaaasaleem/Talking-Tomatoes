@@ -538,3 +538,54 @@ GET_PERSONALIZED_RECOMMENDATIONS_TOOL = {
         }
     }
 }
+
+UPDATE_USER_VIEWING_RATING_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "update_user_viewing_rating",
+        "description": (
+            "Changes the rating of a title that is already in the "
+            "current user's viewing history. Applies to every viewing "
+            "entry of that title. Does nothing if the title is not "
+            "in the history."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "tmdb_id": {"type": "integer"},
+                "media_type": {
+                    "type": "string",
+                    "enum": ["movie", "tv"]
+                },
+                "rating": {
+                    "type": "number",
+                    "description": "The user's rating from 0 to 10."
+                }
+            },
+            "required": ["tmdb_id", "media_type", "rating"]
+        }
+    }
+}
+
+CLEAR_USER_VIEWING_RATING_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "clear_user_viewing_rating",
+        "description": (
+            "Removes the rating from a title in the current user's "
+            "viewing history. The title stays marked as watched. "
+            "Does nothing if the title is not in the history."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "tmdb_id": {"type": "integer"},
+                "media_type": {
+                    "type": "string",
+                    "enum": ["movie", "tv"]
+                }
+            },
+            "required": ["tmdb_id", "media_type"]
+        }
+    }
+}

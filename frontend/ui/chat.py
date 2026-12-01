@@ -35,6 +35,20 @@ def build_media_cards(results: list[dict]) -> list[MediaCard]:
     return cards
 
 
+def render_media(results: list[dict]) -> None:
+    def show_reasons(card: MediaCard, index: int) -> None:
+        reasons = results[index].get("reasons")
+
+        if not isinstance(reasons, list) or not reasons:
+            return
+
+        with st.expander("Why this?"):
+            for reason in reasons:
+                st.markdown(f"- {reason}")
+
+    render_cards(build_media_cards(results), actions=show_reasons)
+
+
 def render_history(messages: list[dict]) -> None:
     media_by_message = st.session_state.get(
         "media_results_by_message", {}
@@ -48,7 +62,7 @@ def render_history(messages: list[dict]) -> None:
                 results = media_by_message.get(index, [])
 
                 if results:
-                    render_cards(build_media_cards(results))
+                    render_media(results)
 
 
 def submit_message(service, prompt: str) -> None:
@@ -69,7 +83,7 @@ def submit_message(service, prompt: str) -> None:
             st.markdown(reply.text)
 
             if reply.media_results:
-                render_cards(build_media_cards(reply.media_results))
+                render_media(reply.media_results)
 
         st.session_state.messages = reply.messages
 

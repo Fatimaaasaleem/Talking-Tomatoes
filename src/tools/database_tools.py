@@ -12,9 +12,11 @@ from src.database.operations import (
     remove_from_library,
     update_viewing_progress,
     add_viewing_history,
+    update_viewing_rating,
+    clear_viewing_rating,
     get_recommendation_feedback,
-save_recommendation_feedback,
-remove_recommendation_feedback,
+    save_recommendation_feedback,
+    remove_recommendation_feedback,
 )
 
 
@@ -194,7 +196,33 @@ def record_user_viewing_history(
         "success": True,
         "history_id": history_id
     }
-    
+
+
+def update_user_viewing_rating(user_id, tmdb_id, media_type, rating):
+    """Correct the rating of a title in the user's viewing history."""
+
+    result = update_viewing_rating(
+        user_id=user_id,
+        tmdb_id=tmdb_id,
+        media_type=media_type,
+        rating=rating
+    )
+
+    return {"success": result}
+
+
+def clear_user_viewing_rating(user_id, tmdb_id, media_type):
+    """Remove the rating of a title in the user's viewing history."""
+
+    result = clear_viewing_rating(
+        user_id=user_id,
+        tmdb_id=tmdb_id,
+        media_type=media_type
+    )
+
+    return {"success": result}
+
+
 # ==========================================
 # RECOMMENDATION FEEDBACK TOOLS
 # ==========================================
@@ -235,4 +263,4 @@ def remove_user_recommendation_feedback(user_id, tmdb_id, media_type):
         media_type=media_type
     )
 
-    return {"success": result}    
+    return {"success": result}

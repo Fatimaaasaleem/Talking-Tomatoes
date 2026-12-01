@@ -29,6 +29,8 @@ from src.tools.database_tools import (
     remove_user_library_entry,
     update_user_viewing_progress,
     record_user_viewing_history,
+    update_user_viewing_rating,
+    clear_user_viewing_rating,
     get_user_recommendation_feedback,
     record_recommendation_feedback,
     remove_user_recommendation_feedback
@@ -76,6 +78,8 @@ AVAILABLE_TOOLS = {
     "remove_user_library_entry": remove_user_library_entry,
     "update_user_viewing_progress": update_user_viewing_progress,
     "record_user_viewing_history": record_user_viewing_history,
+    "update_user_viewing_rating": update_user_viewing_rating,
+    "clear_user_viewing_rating": clear_user_viewing_rating,
     "record_recommendation_feedback": record_recommendation_feedback,
     "remove_user_recommendation_feedback": remove_user_recommendation_feedback
 }
@@ -101,6 +105,8 @@ DATABASE_TOOLS = {
     "remove_user_library_entry",
     "update_user_viewing_progress",
     "record_user_viewing_history",
+    "update_user_viewing_rating",
+    "clear_user_viewing_rating",
     "record_recommendation_feedback",
     "remove_user_recommendation_feedback"
 }
@@ -120,6 +126,8 @@ WRITE_TOOLS = {
     "remove_user_library_entry",
     "update_user_viewing_progress",
     "record_user_viewing_history",
+    "update_user_viewing_rating",
+    "clear_user_viewing_rating",
     "record_recommendation_feedback",
     "remove_user_recommendation_feedback"
 }

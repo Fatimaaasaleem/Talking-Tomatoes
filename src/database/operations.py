@@ -625,10 +625,11 @@ def add_viewing_history(
         connection.close()
 
 
+
 def get_viewing_history(user_id, media_type=None, limit=20):
     """
     Retrieve a user's viewing history.
-    Optionally filter by media type.
+    Set limit=None to retrieve the complete history.
     """
 
     if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
@@ -637,8 +638,12 @@ def get_viewing_history(user_id, media_type=None, limit=20):
     if media_type is not None and media_type not in ("movie", "tv"):
         raise ValueError("media_type must be 'movie' or 'tv'.")
 
-    if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
-        raise ValueError("limit must be a positive integer.")
+    if limit is not None and (
+        not isinstance(limit, int)
+        or isinstance(limit, bool)
+        or limit < 1
+    ):
+        raise ValueError("limit must be a positive integer or None.")
 
     connection = get_connection()
 
@@ -661,8 +666,11 @@ def get_viewing_history(user_id, media_type=None, limit=20):
             query += " AND media_type = ?"
             parameters.append(media_type)
 
-        query += " ORDER BY watched_at DESC LIMIT ?"
-        parameters.append(limit)
+        query += " ORDER BY watched_at DESC"
+
+        if limit is not None:
+            query += " LIMIT ?"
+            parameters.append(limit)
 
         cursor.execute(query, parameters)
 
@@ -679,10 +687,91 @@ def get_viewing_history(user_id, media_type=None, limit=20):
         ]
 
     finally:
-        connection.close()  
-        
-        
-        
+        connection.close()
+
+
+def clear_viewing_rating(user_id, tmdb_id, media_type):
+    """
+    Remove the rating from every viewing-history entry of one title.
+    The entries stay, so the title remains watched and excluded from
+    recommendations, but it no longer acts as a satisfaction signal.
+    Returns True if the title was found in the user's history.
+    """
+
+    if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
+        raise ValueError("user_id must be a positive integer.")
+
+    if not isinstance(tmdb_id, int) or isinstance(tmdb_id, bool) or tmdb_id <= 0:
+        raise ValueError("tmdb_id must be a positive integer.")
+
+    if media_type not in ("movie", "tv"):
+        raise ValueError("media_type must be 'movie' or 'tv'.")
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            UPDATE viewing_history
+            SET rating = NULL
+            WHERE user_id = ?
+            AND tmdb_id = ?
+            AND media_type = ?
+        """, (user_id, tmdb_id, media_type))
+
+        connection.commit()
+
+        return cursor.rowcount > 0
+
+    finally:
+        connection.close()
+
+
+def update_viewing_rating(user_id, tmdb_id, media_type, rating):
+    """
+    Set one rating on every viewing-history entry of one title.
+    The rating is required; use clear_viewing_rating to remove it.
+    Returns True if the title was found in the user's history.
+    """
+
+    if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
+        raise ValueError("user_id must be a positive integer.")
+
+    if not isinstance(tmdb_id, int) or isinstance(tmdb_id, bool) or tmdb_id <= 0:
+        raise ValueError("tmdb_id must be a positive integer.")
+
+    if media_type not in ("movie", "tv"):
+        raise ValueError("media_type must be 'movie' or 'tv'.")
+
+    if (
+        not isinstance(rating, (int, float))
+        or isinstance(rating, bool)
+        or not 0 <= rating <= 10
+    ):
+        raise ValueError("Rating must be between 0 and 10.")
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            UPDATE viewing_history
+            SET rating = ?
+            WHERE user_id = ?
+            AND tmdb_id = ?
+            AND media_type = ?
+        """, (rating, user_id, tmdb_id, media_type))
+
+        connection.commit()
+
+        return cursor.rowcount > 0
+
+    finally:
+        connection.close()
+
+
 # ==========================================
 # RECOMMENDATION FEEDBACK OPERATIONS
 # ==========================================
@@ -744,9 +833,9 @@ def save_recommendation_feedback(
         return True
 
     finally:
-        connection.close()              
-        
-        
+        connection.close()
+
+
 def get_recommendation_feedback(user_id, feedback_type=None):
     """Retrieve a user's recommendation feedback."""
 
@@ -797,8 +886,9 @@ def get_recommendation_feedback(user_id, feedback_type=None):
         ]
 
     finally:
-        connection.close()     
-        
+        connection.close()
+
+
 def remove_recommendation_feedback(user_id, tmdb_id, media_type):
     """Remove a user's feedback for a specific title."""
 
@@ -828,6 +918,4 @@ def remove_recommendation_feedback(user_id, tmdb_id, media_type):
         return cursor.rowcount > 0
 
     finally:
-        connection.close()           
-        
-        
+        connection.close()

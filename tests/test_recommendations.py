@@ -1,313 +1,118 @@
 from src.tools import recommendations
+from src.database.operations import (
+    create_user,
+    add_viewing_history,
+    update_viewing_rating,
+    clear_viewing_rating,
+)
 
 
-def test_liked_genre_gets_higher_priority(monkeypatch):
+def _movie(tmdb_id):
+    catalogue = {
+        1: {"id": 1, "title": "Popular Movie", "rating": 8.0, "genre_ids": []},
+        2: {"id": 2, "title": "Similar Movie", "rating": 6.0, "genre_ids": []},
+    }
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_preferences",
-        lambda user_id: {
-            "preferences": {"min_rating": 0},
-            "genres": {"liked": ["Action"], "disliked": []}
-        }
-    )
+    return dict(catalogue[tmdb_id])
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_library",
-        lambda **kwargs: []
-    )
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_recommendation_feedback",
-        lambda user_id: []
-    )
-
-    def mock_discover_movies(genre=None, min_rating=None, limit=20):
-
-        if genre == "Action":
-            return [{
-                "id": 1,
-                "title": "Action Movie",
-                "rating": 6.0,
-                "genre_ids": [28]
-            }]
-
-        return [{
-            "id": 2,
-            "title": "Comedy Movie",
-            "rating": 9.0,
-            "genre_ids": [35]
-        }]
+def _mock_tmdb(monkeypatch, discovered_ids):
+    similar_calls = []
 
     monkeypatch.setattr(
         recommendations,
         "discover_movies",
-        mock_discover_movies
+        lambda **kwargs: [_movie(i) for i in discovered_ids]
     )
 
-    results = recommendations.get_personalized_recommendations(
-        user_id=1,
-        media_type="movie",
-        limit=2
-    )
-
-    assert results[0]["title"] == "Action Movie"
-    
-def test_disliked_genre_is_excluded(monkeypatch):
+    def mock_similar_movies(movie_id, limit):
+        similar_calls.append(movie_id)
+        return [_movie(2)]
 
     monkeypatch.setattr(
         recommendations,
-        "get_user_preferences",
-        lambda user_id: {
-            "preferences": {"min_rating": 0},
-            "genres": {"liked": [], "disliked": ["Horror"]}
-        }
+        "get_similar_movies",
+        mock_similar_movies
     )
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_library",
-        lambda **kwargs: []
+    return similar_calls
+
+
+def _recommend(user_id):
+    return recommendations.get_personalized_recommendations(
+        user_id, "movie", 5
     )
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_recommendation_feedback",
-        lambda user_id: []
-    )
 
-    monkeypatch.setattr(
-        recommendations,
-        "discover_movies",
-        lambda **kwargs: [
-            {
-                "id": 1,
-                "title": "Horror Movie",
-                "rating": 9.0,
-                "genre_ids": [27]
-            },
-            {
-                "id": 2,
-                "title": "Drama Movie",
-                "rating": 7.0,
-                "genre_ids": [18]
-            }
-        ]
-    )
+def test_clearing_a_rating_removes_its_recommendation_signal(
+    test_db, monkeypatch
+):
+    user_id = create_user("clear_signal_user")
+    add_viewing_history(user_id, 100, "movie", 9)
 
-    results = recommendations.get_personalized_recommendations(
-        user_id=1,
-        media_type="movie",
-        limit=5
-    )
+    similar_calls = _mock_tmdb(monkeypatch, discovered_ids=[1, 2])
 
-    assert all(item["id"] != 1 for item in results)
-    assert any(item["id"] == 2 for item in results)  
-    
-def test_disliked_genre_is_excluded(monkeypatch):
+    results = _recommend(user_id)
+    by_id = {item["id"]: item for item in results}
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_preferences",
-        lambda user_id: {
-            "preferences": {"min_rating": 0},
-            "genres": {"liked": [], "disliked": ["Horror"]}
-        }
-    )
+    assert results[0]["id"] == 2
+    assert by_id[2]["recommendation_score"] == 11.0
+    assert "Similar to a title you rated highly" in by_id[2]["reasons"]
+    assert similar_calls == [100]
+    assert 100 not in by_id
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_library",
-        lambda **kwargs: []
-    )
+    assert clear_viewing_rating(user_id, 100, "movie") is True
+    similar_calls.clear()
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_recommendation_feedback",
-        lambda user_id: []
-    )
+    results = _recommend(user_id)
+    by_id = {item["id"]: item for item in results}
 
-    monkeypatch.setattr(
-        recommendations,
-        "discover_movies",
-        lambda **kwargs: [
-            {
-                "id": 1,
-                "title": "Horror Movie",
-                "rating": 9.0,
-                "genre_ids": [27]
-            },
-            {
-                "id": 2,
-                "title": "Drama Movie",
-                "rating": 7.0,
-                "genre_ids": [18]
-            }
-        ]
-    )
+    assert results[0]["id"] == 1
+    assert by_id[2]["recommendation_score"] == 6.0
+    assert by_id[2]["reasons"] == []
+    assert similar_calls == []
+    assert 100 not in by_id
 
-    results = recommendations.get_personalized_recommendations(
-        user_id=1,
-        media_type="movie",
-        limit=5
-    )
 
-    assert all(item["id"] != 1 for item in results)
-    assert any(item["id"] == 2 for item in results)  
-    
-def test_library_titles_are_excluded(monkeypatch):
+def test_clearing_a_rating_removes_candidates_it_introduced(
+    test_db, monkeypatch
+):
+    user_id = create_user("clear_candidate_user")
+    add_viewing_history(user_id, 100, "movie", 9)
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_preferences",
-        lambda user_id: {
-            "preferences": {"min_rating": 0},
-            "genres": {"liked": [], "disliked": []}
-        }
-    )
+    _mock_tmdb(monkeypatch, discovered_ids=[1])
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_library",
-        lambda **kwargs: [
-            {"tmdb_id": 1}
-        ]
-    )
+    assert [item["id"] for item in _recommend(user_id)] == [2, 1]
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_recommendation_feedback",
-        lambda user_id: []
-    )
+    clear_viewing_rating(user_id, 100, "movie")
 
-    monkeypatch.setattr(
-        recommendations,
-        "discover_movies",
-        lambda **kwargs: [
-            {
-                "id": 1,
-                "title": "Already Saved",
-                "rating": 8.0,
-                "genre_ids": [28]
-            },
-            {
-                "id": 2,
-                "title": "New Discovery",
-                "rating": 7.0,
-                "genre_ids": [18]
-            }
-        ]
-    )
+    assert [item["id"] for item in _recommend(user_id)] == [1]
 
-    results = recommendations.get_personalized_recommendations(
-        user_id=1,
-        media_type="movie",
-        limit=5
-    )
 
-    assert all(item["id"] != 1 for item in results)
-    assert any(item["id"] == 2 for item in results)  
-    
-def test_negative_feedback_titles_are_excluded(monkeypatch):
+def test_updating_a_rating_flips_the_recommendation_signal(
+    test_db, monkeypatch
+):
+    user_id = create_user("update_signal_user")
+    add_viewing_history(user_id, 100, "movie", 9)
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_preferences",
-        lambda user_id: {
-            "preferences": {"min_rating": 0},
-            "genres": {"liked": [], "disliked": []}
-        }
-    )
+    similar_calls = _mock_tmdb(monkeypatch, discovered_ids=[1, 2])
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_library",
-        lambda **kwargs: []
-    )
+    by_id = {item["id"]: item for item in _recommend(user_id)}
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_recommendation_feedback",
-        lambda user_id: [
-            {
-                "tmdb_id": 1,
-                "media_type": "movie",
-                "feedback": "not_interested"
-            }
-        ]
-    )
+    assert by_id[2]["recommendation_score"] == 11.0
+    assert "Similar to a title you rated highly" in by_id[2]["reasons"]
 
-    monkeypatch.setattr(
-        recommendations,
-        "discover_movies",
-        lambda **kwargs: [
-            {
-                "id": 1,
-                "title": "Rejected Movie",
-                "rating": 8.0,
-                "genre_ids": [28]
-            },
-            {
-                "id": 2,
-                "title": "Other Movie",
-                "rating": 7.0,
-                "genre_ids": [18]
-            }
-        ]
-    )
+    assert update_viewing_rating(user_id, 100, "movie", 3) is True
+    similar_calls.clear()
 
-    results = recommendations.get_personalized_recommendations(
-        user_id=1,
-        media_type="movie",
-        limit=5
-    )
+    results = _recommend(user_id)
+    by_id = {item["id"]: item for item in results}
 
-    assert all(item["id"] != 1 for item in results)
-    assert any(item["id"] == 2 for item in results)    
-    
-def test_tv_recommendations(monkeypatch):
+    assert [item["id"] for item in results] == [1, 2]
+    assert by_id[2]["recommendation_score"] == 3.0
+    assert by_id[2]["reasons"] == [
+        "Ranked lower: similar to a title you rated low"
+    ]
 
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_preferences",
-        lambda user_id: {
-            "preferences": {"min_rating": 0},
-            "genres": {"liked": ["Drama"], "disliked": []}
-        }
-    )
-
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_library",
-        lambda **kwargs: []
-    )
-
-    monkeypatch.setattr(
-        recommendations,
-        "get_user_recommendation_feedback",
-        lambda user_id: []
-    )
-
-    monkeypatch.setattr(
-        recommendations,
-        "discover_tv",
-        lambda **kwargs: [
-            {
-                "id": 10,
-                "name": "Drama Series",
-                "rating": 8.0,
-                "genre_ids": [18]
-            }
-        ]
-    )
-
-    results = recommendations.get_personalized_recommendations(
-        user_id=1,
-        media_type="tv",
-        limit=5
-    )
-
-    assert len(results) == 1
-    assert results[0]["name"] == "Drama Series"          
+    assert similar_calls == [100]
+    assert 100 not in by_id

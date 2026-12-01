@@ -37,11 +37,14 @@ from src.tools.tool_schemas import (
     REMOVE_USER_LIBRARY_ENTRY_TOOL,
     UPDATE_USER_VIEWING_PROGRESS_TOOL,
     RECORD_USER_VIEWING_HISTORY_TOOL,
+    UPDATE_USER_VIEWING_RATING_TOOL,
+    CLEAR_USER_VIEWING_RATING_TOOL,
     RECORD_RECOMMENDATION_FEEDBACK_TOOL,
     REMOVE_USER_RECOMMENDATION_FEEDBACK_TOOL,
 )
 
 
+MODEL = "gemini-4-hydrogen"
 MAX_ITERATIONS = 5
 
 
@@ -78,6 +81,8 @@ AVAILABLE_SCHEMAS = [
     REMOVE_USER_LIBRARY_ENTRY_TOOL,
     UPDATE_USER_VIEWING_PROGRESS_TOOL,
     RECORD_USER_VIEWING_HISTORY_TOOL,
+    UPDATE_USER_VIEWING_RATING_TOOL,
+    CLEAR_USER_VIEWING_RATING_TOOL,
     RECORD_RECOMMENDATION_FEEDBACK_TOOL,
     REMOVE_USER_RECOMMENDATION_FEEDBACK_TOOL,
 ]
@@ -119,14 +124,24 @@ def handle_pending_confirmation(messages, user_id):
             action_id=pending_action["action_id"]
         )
 
-        if result["success"]:
-            response_text = (
-                "Done! Your requested change has been saved successfully."
-            )
-        else:
+        if not result["success"]:
             response_text = (
                 "I couldn't complete that change: "
                 f"{result.get('message', 'Unknown error')}"
+            )
+
+        elif (
+            isinstance(result.get("result"), dict)
+            and result["result"].get("success") is False
+        ):
+            response_text = (
+                "I couldn't make that change because no matching "
+                "record was found in your data."
+            )
+
+        else:
+            response_text = (
+                "Done! Your requested change has been saved successfully."
             )
 
     messages.append({
@@ -156,7 +171,7 @@ def run_agent(client, messages, user_id=None):
     for iteration in range(MAX_ITERATIONS):
 
         response = client.chat.completions.create(
-            model="openai/gpt-oss-20b",
+            model=MODEL,
             messages=messages,
             tools=AVAILABLE_SCHEMAS,
             tool_choice="auto"

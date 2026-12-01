@@ -1,10 +1,9 @@
+```python
 import os
 
 from dotenv import load_dotenv
-from src.agent.agent import run_agent
-from src.agent.prompts import SYSTEM_PROMPT
-from groq import (
-    Groq,
+from openai import (
+    OpenAI,
     APIConnectionError,
     AuthenticationError,
     RateLimitError,
@@ -13,6 +12,7 @@ from groq import (
 )
 
 from src.agent.agent import run_agent
+from src.agent.prompts import SYSTEM_PROMPT
 from src.agent.tool_executor import (
     confirm_pending_action,
     cancel_pending_action
@@ -21,24 +21,28 @@ from src.agent.confirmation import get_pending_action
 from src.database.operations import get_user
 
 
+# Load environment variables
 load_dotenv()
 
-api_key = os.getenv("GROQ_API_KEY")
+
+# Gemini API configuration
+api_key = os.getenv("GEMINI_API_KEY")
 
 if not api_key:
     raise ValueError(
-        "GROQ_API_KEY is missing. Check your .env file."
+        "GEMINI_API_KEY is missing. Check your .env file."
     )
 
 
-client = Groq(
+client = OpenAI(
     api_key=api_key,
+    base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
     timeout=30.0,
     max_retries=1
 )
 
 
-# Temporary development user.
+# Temporary development user
 USER_ID = 2
 
 user = get_user(USER_ID)
@@ -68,13 +72,24 @@ def handle_pending_confirmation(user_input):
     answer = user_input.strip().lower()
 
     affirmative = {
-        "yes", "yes please", "confirm", "confirmed",
-        "go ahead", "do it", "proceed"
+        "yes",
+        "yes please",
+        "confirm",
+        "confirmed",
+        "go ahead",
+        "do it",
+        "proceed"
     }
 
     negative = {
-        "no", "no thanks", "cancel", "don't",
-        "dont", "stop", "never mind", "nevermind"
+        "no",
+        "no thanks",
+        "cancel",
+        "don't",
+        "dont",
+        "stop",
+        "never mind",
+        "nevermind"
     }
 
     if answer in affirmative:
@@ -183,7 +198,7 @@ while True:
     except AuthenticationError:
         print(
             "\nTalking Tomatoes: API authentication failed. "
-            "Check your API key."
+            "Check your Gemini API key."
         )
 
     except RateLimitError:
@@ -198,3 +213,4 @@ while True:
 
     except Exception as error:
         print("\nAn unexpected error occurred:", error)
+```
