@@ -1,3 +1,4 @@
+
 from src.database.operations import (
     get_preferences,
     get_genre_preferences,
@@ -17,6 +18,11 @@ from src.database.operations import (
     get_recommendation_feedback,
     save_recommendation_feedback,
     remove_recommendation_feedback,
+)
+
+from src.tools.movie_discovery import (
+    get_tv_season_details,
+    get_tv_episode_details,
 )
 
 
@@ -57,6 +63,135 @@ def get_user_viewing_history(user_id, media_type=None, limit=20):
         media_type=media_type,
         limit=limit
     )
+
+
+# ==========================================
+# SPOILER-SAFE TV TOOLS
+# ==========================================
+
+def _get_user_tv_progress(user_id, tv_id):
+    """Retrieve saved progress for a TV show."""
+
+    library = get_user_library(
+        user_id=user_id,
+        media_type="tv"
+    )
+
+    for entry in library:
+        if entry["tmdb_id"] == tv_id:
+            current_season = entry["current_season"]
+            current_episode = entry["current_episode"]
+
+            if current_season is None or current_episode is None:
+                return None, "Viewing progress has not been set for this show."
+
+            return {
+                "season": current_season,
+                "episode": current_episode
+            }, None
+
+    return None, "This show is not in the user's TV library."
+
+
+def _is_episode_watched(requested_season, requested_episode, progress):
+    """Check whether an episode is at or before saved viewing progress."""
+
+    if requested_season < 1 or requested_episode < 1:
+        return False
+
+    return (
+        requested_season,
+        requested_episode
+    ) <= (
+        progress["season"],
+        progress["episode"]
+    )
+
+
+def get_spoiler_safe_tv_episode_details(
+    user_id,
+    tv_id,
+    season_number,
+    episode_number
+):
+    """Retrieve episode details only if the user has already watched it."""
+
+    progress, error = _get_user_tv_progress(user_id, tv_id)
+
+    if error:
+        return {
+            "success": False,
+            "message": error
+        }
+
+    if not _is_episode_watched(
+        season_number,
+        episode_number,
+        progress
+    ):
+        return {
+            "success": False,
+            "message": (
+                "That episode is beyond the user's saved viewing progress. "
+                "Do not reveal its details."
+            )
+        }
+
+    return get_tv_episode_details(
+        tv_id=tv_id,
+        season_number=season_number,
+        episode_number=episode_number
+    )
+
+
+def get_spoiler_safe_tv_season_details(
+    user_id,
+    tv_id,
+    season_number
+):
+    """Retrieve only the episodes the user has already watched."""
+
+    progress, error = _get_user_tv_progress(user_id, tv_id)
+
+    if error:
+        return {
+            "success": False,
+            "message": error
+        }
+
+    # Specials are blocked because their chronological placement
+    # may be ambiguous.
+    if season_number < 1 or season_number > progress["season"]:
+        return {
+            "success": False,
+            "message": (
+                "This season is beyond the user's saved viewing progress. "
+                "Do not reveal its details."
+            )
+        }
+
+    season_details = get_tv_season_details(
+        tv_id=tv_id,
+        season_number=season_number
+    )
+
+    # Previous seasons are fully watched.
+    if season_number < progress["season"]:
+        return season_details
+
+    # Current season: expose only episodes watched so far.
+    safe_episodes = [
+        episode
+        for episode in season_details.get("episodes", [])
+        if episode.get("episode_number", 0) <= progress["episode"]
+    ]
+
+    season_details["episodes"] = safe_episodes
+
+    # The season overview may describe events from future episodes.
+    season_details["overview"] = None
+
+    return season_details
 
 
 # ==========================================

@@ -357,3 +357,97 @@ def discover_tv(
         }
         for show in data.get("results", [])[:limit]
     ]
+    
+    
+
+def get_tv_season_details(tv_id: int, season_number: int) -> dict:
+    """Retrieve details and episode listings for a TV season."""
+
+    if (
+        not isinstance(tv_id, int)
+        or isinstance(tv_id, bool)
+        or tv_id <= 0
+    ):
+        raise ValueError("TV ID must be a positive integer.")
+
+    if (
+        not isinstance(season_number, int)
+        or isinstance(season_number, bool)
+        or season_number < 0
+    ):
+        raise ValueError("Season number must be a non-negative integer.")
+
+    tmdb = TMDBClient()
+
+    season = tmdb.get(
+        f"tv/{tv_id}/season/{season_number}"
+    )
+
+    return {
+        "id": season.get("id"),
+        "name": season.get("name"),
+        "season_number": season.get("season_number"),
+        "overview": season.get("overview"),
+        "air_date": season.get("air_date"),
+        "poster_path": season.get("poster_path"),
+        "episodes": [
+            {
+                "id": episode.get("id"),
+                "name": episode.get("name"),
+                "episode_number": episode.get("episode_number"),
+                "season_number": episode.get("season_number"),
+                "air_date": episode.get("air_date"),
+                "overview": episode.get("overview"),
+                "vote_average": episode.get("vote_average"),
+                "runtime": episode.get("runtime")
+            }
+            for episode in season.get("episodes", [])
+        ]
+    }
+
+
+def get_tv_episode_details(
+    tv_id: int,
+    season_number: int,
+    episode_number: int
+) -> dict:
+    """Retrieve details for an individual TV episode."""
+
+    if (
+        not isinstance(tv_id, int)
+        or isinstance(tv_id, bool)
+        or tv_id <= 0
+    ):
+        raise ValueError("TV ID must be a positive integer.")
+
+    if (
+        not isinstance(season_number, int)
+        or isinstance(season_number, bool)
+        or season_number < 0
+    ):
+        raise ValueError("Season number must be a non-negative integer.")
+
+    if (
+        not isinstance(episode_number, int)
+        or isinstance(episode_number, bool)
+        or episode_number <= 0
+    ):
+        raise ValueError("Episode number must be a positive integer.")
+
+    tmdb = TMDBClient()
+
+    episode = tmdb.get(
+        f"tv/{tv_id}/season/{season_number}/episode/{episode_number}"
+    )
+
+    return {
+        "id": episode.get("id"),
+        "name": episode.get("name"),
+        "season_number": episode.get("season_number"),
+        "episode_number": episode.get("episode_number"),
+        "air_date": episode.get("air_date"),
+        "overview": episode.get("overview"),
+        "vote_average": episode.get("vote_average"),
+        "runtime": episode.get("runtime"),
+        "still_path": episode.get("still_path")
+    }

@@ -1,4 +1,4 @@
-```python
+
 import os
 
 from dotenv import load_dotenv
@@ -213,4 +213,3 @@ while True:
 
     except Exception as error:
         print("\nAn unexpected error occurred:", error)
-```

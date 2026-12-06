@@ -1,3 +1,4 @@
+
 SUPPORTED_GENRES_TOOL = {
     "type": "function",
     "function": {
@@ -10,6 +11,7 @@ SUPPORTED_GENRES_TOOL = {
         }
     }
 }
+
 SEARCH_MOVIE_TOOL = {
     "type": "function",
     "function": {
@@ -31,6 +33,7 @@ SEARCH_MOVIE_TOOL = {
         }
     }
 }
+
 SEARCH_TV_TOOL = {
     "type": "function",
     "function": {
@@ -52,6 +55,7 @@ SEARCH_TV_TOOL = {
         }
     }
 }
+
 DISCOVER_MOVIES_TOOL = {
     "type": "function",
     "function": {
@@ -81,6 +85,7 @@ DISCOVER_MOVIES_TOOL = {
         }
     }
 }
+
 GET_MOVIE_DETAILS_TOOL = {
     "type": "function",
     "function": {
@@ -98,6 +103,7 @@ GET_MOVIE_DETAILS_TOOL = {
         }
     }
 }
+
 GET_TV_DETAILS_TOOL = {
     "type": "function",
     "function": {
@@ -115,6 +121,7 @@ GET_TV_DETAILS_TOOL = {
         }
     }
 }
+
 GET_SIMILAR_MOVIES_TOOL = {
     "type": "function",
     "function": {
@@ -136,6 +143,7 @@ GET_SIMILAR_MOVIES_TOOL = {
         }
     }
 }
+
 GET_SIMILAR_TV_TOOL = {
     "type": "function",
     "function": {
@@ -187,6 +195,12 @@ DISCOVER_TV_TOOL = {
         }
     }
 }
+
+
+# ==========================================
+# DATABASE READ TOOLS
+# ==========================================
+
 GET_USER_PREFERENCES_TOOL = {
     "type": "function",
     "function": {
@@ -199,7 +213,6 @@ GET_USER_PREFERENCES_TOOL = {
         }
     }
 }
-
 
 GET_USER_LIBRARY_TOOL = {
     "type": "function",
@@ -234,7 +247,6 @@ GET_USER_LIBRARY_TOOL = {
     }
 }
 
-
 GET_USER_VIEWING_HISTORY_TOOL = {
     "type": "function",
     "function": {
@@ -257,6 +269,7 @@ GET_USER_VIEWING_HISTORY_TOOL = {
         }
     }
 }
+
 GET_USER_RECOMMENDATION_FEEDBACK_TOOL = {
     "type": "function",
     "function": {
@@ -275,6 +288,83 @@ GET_USER_RECOMMENDATION_FEEDBACK_TOOL = {
         }
     }
 }
+
+
+# ==========================================
+# SPOILER-SAFE TV TOOLS
+# ==========================================
+
+GET_SPOILER_SAFE_TV_EPISODE_DETAILS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "get_spoiler_safe_tv_episode_details",
+        "description": (
+            "Retrieves details about a specific TV episode only if "
+            "the episode is at or before the current user's saved "
+            "viewing progress. The user must have the show in their "
+            "TV library and have saved episode progress. Never use "
+            "this tool to retrieve future episodes."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "tv_id": {
+                    "type": "integer",
+                    "description": "TMDB ID of the TV show."
+                },
+                "season_number": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Season number of the episode."
+                },
+                "episode_number": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Episode number within the season."
+                }
+            },
+            "required": [
+                "tv_id",
+                "season_number",
+                "episode_number"
+            ]
+        }
+    }
+}
+
+GET_SPOILER_SAFE_TV_SEASON_DETAILS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "get_spoiler_safe_tv_season_details",
+        "description": (
+            "Retrieves spoiler-safe details about a TV season. "
+            "Previous seasons are available in full. For the user's "
+            "current season, only episodes up to their saved viewing "
+            "progress are returned, and the season overview is withheld. "
+            "Future seasons and specials are blocked."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "tv_id": {
+                    "type": "integer",
+                    "description": "TMDB ID of the TV show."
+                },
+                "season_number": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Season number to retrieve."
+                }
+            },
+            "required": [
+                "tv_id",
+                "season_number"
+            ]
+        }
+    }
+}
+
+
 # ==========================================
 # DATABASE WRITE TOOLS
 # ==========================================
@@ -463,6 +553,7 @@ RECORD_USER_VIEWING_HISTORY_TOOL = {
         }
     }
 }
+
 RECORD_RECOMMENDATION_FEEDBACK_TOOL = {
     "type": "function",
     "function": {
@@ -486,7 +577,6 @@ RECORD_RECOMMENDATION_FEEDBACK_TOOL = {
     }
 }
 
-
 REMOVE_USER_RECOMMENDATION_FEEDBACK_TOOL = {
     "type": "function",
     "function": {
@@ -505,6 +595,8 @@ REMOVE_USER_RECOMMENDATION_FEEDBACK_TOOL = {
         }
     }
 }
+
+
 # ==========================================
 # PERSONALIZED RECOMMENDATIONS
 # ==========================================

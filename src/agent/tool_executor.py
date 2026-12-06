@@ -1,3 +1,4 @@
+
 import json
 
 from src.tools.movie_discovery import (
@@ -20,6 +21,8 @@ from src.tools.database_tools import (
     get_user_preferences,
     get_user_library,
     get_user_viewing_history,
+    get_spoiler_safe_tv_episode_details,
+    get_spoiler_safe_tv_season_details,
     update_user_preferences,
     add_user_genre_preference,
     remove_user_genre_preference,
@@ -68,6 +71,10 @@ AVAILABLE_TOOLS = {
     "get_user_viewing_history": get_user_viewing_history,
     "get_user_recommendation_feedback": get_user_recommendation_feedback,
 
+    # Spoiler-safe TV tools
+    "get_spoiler_safe_tv_episode_details": get_spoiler_safe_tv_episode_details,
+    "get_spoiler_safe_tv_season_details": get_spoiler_safe_tv_season_details,
+
     # Database write tools
     "update_user_preferences": update_user_preferences,
     "add_user_genre_preference": add_user_genre_preference,
@@ -95,6 +102,10 @@ DATABASE_TOOLS = {
     "get_user_viewing_history",
     "get_user_recommendation_feedback",
     "get_personalized_recommendations",
+
+    # Spoiler-safe TV tools
+    "get_spoiler_safe_tv_episode_details",
+    "get_spoiler_safe_tv_season_details",
 
     "update_user_preferences",
     "add_user_genre_preference",
