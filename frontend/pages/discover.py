@@ -1,4 +1,3 @@
-
 """Discover movies and TV shows."""
 
 from datetime import date
@@ -127,6 +126,7 @@ def build_discover_cards(results, media_type):
     cards = []
 
     for item in results:
+
         genres = [
             reverse_genres[genre_id]
             for genre_id in item.get("genre_ids", [])
@@ -135,21 +135,21 @@ def build_discover_cards(results, media_type):
 
         cards.append(
             MediaCard(
-                tmdb_id=item["id"],
+                tmdb_id=item.get("id"),
                 media_type=media_type,
                 title=(
                     item.get("title")
                     if media_type == "movie"
                     else item.get("name")
                 ) or "Unknown title",
-                overview=item.get("overview", ""),
-                poster_path=item.get("poster_path"),
                 release_date=(
                     item.get("release_date")
                     if media_type == "movie"
                     else item.get("first_air_date")
                 ) or "",
-                vote_average=item.get("vote_average", 0),
+                rating=item.get("vote_average", 0),
+                overview=item.get("overview", ""),
+                poster=item.get("poster_path"),
                 genres=genres,
             )
         )
@@ -244,6 +244,7 @@ def render_discover_page(user_id):
         )
 
     if submitted:
+
         with st.spinner("Finding titles..."):
             results = fetch_discover_results(
                 media_type,
@@ -257,12 +258,14 @@ def render_discover_page(user_id):
         st.session_state.discover_media_type = media_type
 
     results = st.session_state.get("discover_results", [])
+
     result_type = st.session_state.get(
         "discover_media_type",
         "movie",
     )
 
     if not results:
+
         if submitted:
             st.info(
                 "No titles found. Try changing your search or filters."
@@ -271,26 +274,27 @@ def render_discover_page(user_id):
             st.info(
                 "Search for a title or choose your filters to get started."
             )
+
         return
 
     cards = build_discover_cards(results, result_type)
 
     st.subheader(f"Results ({len(cards)})")
 
-    # Render cards using the existing card component interface.
     render_cards(cards, per_row=3)
 
-    # Watchlist actions are kept separate from card rendering.
     st.divider()
     st.subheader("Add titles to your Watchlist")
 
     for card in cards:
+
         col1, col2 = st.columns([3, 1])
 
         with col1:
             st.write(card.title)
 
         with col2:
+
             if st.button(
                 "Add",
                 key=f"discover_add_{card.media_type}_{card.tmdb_id}",

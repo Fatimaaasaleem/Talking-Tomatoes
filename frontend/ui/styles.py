@@ -428,6 +428,63 @@ def inject_global_styles() -> None:
             margin-bottom: 22px;
         }
 
+        /* Mood discovery cards */
+
+        [class*="st-key-mood_card_"] {
+            height: 100%;
+        }
+
+        [class*="st-key-mood_card_"] [data-testid="stVerticalBlockBorderWrapper"] {
+            height: 100%;
+            min-height: 205px;
+            background: #1E1A18;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 15px;
+            transition: border-color 0.2s ease;
+        }
+
+        [class*="st-key-mood_card_"] [data-testid="stVerticalBlockBorderWrapper"]:hover {
+            border-color: rgba(230,107,82,0.45);
+        }
+
+        [class*="st-key-mood_card_"] [data-testid="stVerticalBlock"] {
+            min-height: 205px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        [class*="st-key-mood_card_"] [data-testid="stMarkdownContainer"] h3 {
+            min-height: 36px;
+            margin-top: 4px;
+            margin-bottom: 12px;
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        [class*="st-key-mood_card_"] [data-testid="stCaptionContainer"] {
+            min-height: 42px;
+            line-height: 1.5;
+        }
+
+        [class*="st-key-mood_card_"] [data-testid="stButton"] {
+            margin-top: auto;
+            padding-top: 12px;
+        }
+
+        [class*="st-key-mood_card_"] [data-testid="stButton"] button {
+            background: rgba(230,107,82,0.08);
+            border: 1px solid rgba(230,107,82,0.35);
+            color: #F0C3B4;
+            font-weight: 800;
+        }
+
+        [class*="st-key-mood_card_"] [data-testid="stButton"] button:hover {
+            background: #E66B52;
+            border-color: #E66B52;
+            color: white;
+        }
+
         /* Coming soon */
 
         .coming-soon {

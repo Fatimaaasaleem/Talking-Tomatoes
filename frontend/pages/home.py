@@ -423,7 +423,10 @@ def render_mood_discovery(service) -> None:
 
             with column:
 
-                with st.container(border=True):
+                with st.container(
+                    border=True,
+                    key=f"mood_card_{mood_index}",
+                ):
 
                     st.markdown(f"### {mood['name']}")
                     st.caption(mood["description"])

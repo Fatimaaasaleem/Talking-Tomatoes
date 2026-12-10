@@ -36,6 +36,7 @@ def build_media_cards(results: list[dict]) -> list[MediaCard]:
 
 
 def render_media(results: list[dict]) -> None:
+
     def show_reasons(card: MediaCard, index: int) -> None:
         reasons = results[index].get("reasons")
 
@@ -46,15 +47,24 @@ def render_media(results: list[dict]) -> None:
             for reason in reasons:
                 st.markdown(f"- {reason}")
 
-    render_cards(build_media_cards(results), actions=show_reasons)
+    render_cards(
+        build_media_cards(results),
+        actions=show_reasons,
+    )
 
 
-def render_history(messages: list[dict]) -> None:
+def render_history(messages: list[dict] | None = None) -> None:
+    """Render conversation history from supplied or session messages."""
+
+    if messages is None:
+        messages = st.session_state.get("messages", [])
+
     media_by_message = st.session_state.get(
         "media_results_by_message", {}
     )
 
     for index, message in visible_messages(messages):
+
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
 
