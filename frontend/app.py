@@ -20,6 +20,10 @@ from pages.watchlist import render_watchlist_page
 from pages.my_library import render_my_library_page
 from pages.settings import render_settings_page
 
+from src.database.connection import get_connection
+from src.database.schema import create_tables
+from src.database.operations import get_user
+
 
 # ==========================================
 # PAGE CONFIGURATION
@@ -30,6 +34,32 @@ st.set_page_config(
     page_icon="🍅",
     layout="wide",
 )
+
+
+# ==========================================
+# DATABASE INITIALIZATION
+# ==========================================
+
+def initialize_database():
+    """Create database tables and ensure the demo user exists."""
+
+    create_tables()
+
+    if get_user(DEV_USER_ID) is None:
+        connection = get_connection()
+
+        try:
+            connection.execute(
+                "INSERT INTO users (id, username) VALUES (?, ?)",
+                (DEV_USER_ID, "Movie Lover")
+            )
+            connection.commit()
+
+        finally:
+            connection.close()
+
+
+initialize_database()
 
 
 # ==========================================
