@@ -27,8 +27,12 @@ def build_media_cards(results: list[dict]) -> list[MediaCard]:
                 ),
                 rating=item.get("rating"),
                 overview=item.get("overview"),
-                poster=item.get("poster_path"),
-                tmdb_id=item.get("id"),
+                poster=(
+                    item.get("poster_path")
+                    or item.get("poster")
+                ),
+                tmdb_id=item.get("id") or item.get("tmdb_id"),
+                genres=item.get("genres"),
             )
         )
 
@@ -36,8 +40,15 @@ def build_media_cards(results: list[dict]) -> list[MediaCard]:
 
 
 def render_media(results: list[dict]) -> None:
+    if not results:
+        return
+
+    cards = build_media_cards(results)
 
     def show_reasons(card: MediaCard, index: int) -> None:
+        if index >= len(results):
+            return
+
         reasons = results[index].get("reasons")
 
         if not isinstance(reasons, list) or not reasons:
@@ -47,14 +58,11 @@ def render_media(results: list[dict]) -> None:
             for reason in reasons:
                 st.markdown(f"- {reason}")
 
-    render_cards(
-        build_media_cards(results),
-        actions=show_reasons,
-    )
+    render_cards(cards, actions=show_reasons)
 
 
 def render_history(messages: list[dict] | None = None) -> None:
-    """Render conversation history from supplied or session messages."""
+    """Render conversation history and its associated media cards."""
 
     if messages is None:
         messages = st.session_state.get("messages", [])
@@ -64,15 +72,16 @@ def render_history(messages: list[dict] | None = None) -> None:
     )
 
     for index, message in visible_messages(messages):
-
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
 
-            if message["role"] == "assistant":
-                results = media_by_message.get(index, [])
+            if message["role"] != "assistant":
+                continue
 
-                if results:
-                    render_media(results)
+            results = media_by_message.get(index, [])
+
+            if results:
+                render_media(results)
 
 
 def submit_message(service, prompt: str) -> None:
@@ -97,15 +106,24 @@ def submit_message(service, prompt: str) -> None:
 
         st.session_state.messages = reply.messages
 
-        assistant_index = len(reply.messages) - 1
-
-        st.session_state.setdefault(
-            "media_results_by_message", {}
+        assistant_index = next(
+            (
+                index
+                for index in range(len(reply.messages) - 1, -1, -1)
+                if reply.messages[index].get("role") == "assistant"
+                and reply.messages[index].get("content")
+            ),
+            None,
         )
 
-        st.session_state.media_results_by_message[
-            assistant_index
-        ] = reply.media_results
+        if assistant_index is not None and reply.media_results:
+            media_map = dict(
+                st.session_state.get("media_results_by_message", {})
+            )
+
+            media_map[assistant_index] = reply.media_results
+
+            st.session_state.media_results_by_message = media_map
 
     except CompanionError as error:
         st.error(error.message)

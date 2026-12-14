@@ -12,7 +12,7 @@ import streamlit as st
 
 TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w342"
 
-OVERVIEW_LIMIT = 180
+OVERVIEW_LIMIT = 95
 
 
 @dataclass(frozen=True)
@@ -146,10 +146,15 @@ def _esc(text: str) -> str:
 # ---------------------------------------------------------------------------
 
 STYLES = """<style>
+.tt-card{
+    width:100%;
+    overflow:hidden;
+}
 .tt-poster{
     position:relative;
-    aspect-ratio:2/3;
-    border-radius:14px;
+    aspect-ratio:2/2.55;
+    max-height:205px;
+    border-radius:11px;
     overflow:hidden;
     border:1px solid rgba(128,128,128,.35);
     background:linear-gradient(160deg,#2c2c31,#16161a);
@@ -159,7 +164,7 @@ STYLES = """<style>
     inset:0;
     display:grid;
     place-items:center;
-    font-size:.7rem;
+    font-size:.65rem;
     font-weight:800;
     letter-spacing:2px;
     color:#A9A19B;
@@ -174,29 +179,29 @@ STYLES = """<style>
 }
 .tt-badge{
     position:absolute;
-    top:10px;
-    left:10px;
-    padding:.15rem .5rem;
-    border-radius:6px;
-    font-size:.62rem;
+    top:7px;
+    left:7px;
+    padding:.12rem .38rem;
+    border-radius:5px;
+    font-size:.58rem;
     font-weight:700;
-    letter-spacing:.08em;
+    letter-spacing:.06em;
     color:#fff;
     background:rgba(20,20,22,.82);
 }
 .tt-badge.tv{
-    background:rgba(240,82,63,.92);
+    background:rgba(230,107,82,.92);
 }
 .tt-rate{
     position:absolute;
-    bottom:10px;
-    left:10px;
-    padding:.15rem .5rem;
-    border-radius:6px;
-    font-size:.75rem;
+    bottom:7px;
+    left:7px;
+    padding:.12rem .38rem;
+    border-radius:5px;
+    font-size:.68rem;
     font-weight:600;
     color:#fff;
-    background:rgba(20,20,22,.82);
+    background:rgba(20,20,22,.85);
 }
 .tt-rate i{
     color:#f5b73b;
@@ -207,30 +212,39 @@ STYLES = """<style>
     color:#c9c5c2;
 }
 .tt-title{
-    font-weight:600;
-    font-size:.95rem;
-    margin-top:.6rem;
+    font-weight:700;
+    font-size:.86rem;
+    margin-top:.4rem;
     line-height:1.25;
     color:inherit;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    min-height:2.15em;
 }
 .tt-year{
-    font-size:.75rem;
+    font-size:.7rem;
     opacity:.65;
-    margin-top:.1rem;
+    margin-top:.05rem;
 }
 .tt-genres{
-    font-size:.73rem;
+    font-size:.67rem;
     opacity:.7;
-    margin-top:.2rem;
-    line-height:1.4;
+    margin-top:.15rem;
+    line-height:1.3;
+    display:-webkit-box;
+    -webkit-line-clamp:1;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
 }
 .tt-over{
-    font-size:.8rem;
-    opacity:.85;
-    margin-top:.4rem;
-    line-height:1.4;
+    font-size:.72rem;
+    opacity:.8;
+    margin-top:.25rem;
+    line-height:1.35;
     display:-webkit-box;
-    -webkit-line-clamp:4;
+    -webkit-line-clamp:2;
     -webkit-box-orient:vertical;
     overflow:hidden;
 }

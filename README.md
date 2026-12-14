@@ -899,7 +899,16 @@ Potential future development includes:
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ---
+## Created By
 
-## License
+**Fatima Saleem** — Concept, Design & Development
 
-Add the project's chosen license here before distributing the application.
+Talking Tomatoes is an independently developed project, built from concept to implementation.
+
+## Acknowledgements
+
+- **TMDB** — Movie and TV metadata.
+- **DeepSeek & Groq** — AI provider integration.
+- **Streamlit, Python & SQLite** — Application technologies.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
