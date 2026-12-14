@@ -1,4 +1,3 @@
-
 """Local adapter connecting the frontend to the existing backend."""
 
 import copy
@@ -17,12 +16,16 @@ from openai import (
     RateLimitError,
 )
 
+# frontend/companion/local_service.py
+# parents[0] = companion
+# parents[1] = frontend
+# parents[2] = Talking-Tomatoes (project root)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-load_dotenv(PROJECT_ROOT / ".env")
+load_dotenv(PROJECT_ROOT / ".env", override=True)
 
 from src.agent.agent import run_agent
 from src.agent.prompts import SYSTEM_PROMPT
@@ -48,6 +51,12 @@ from .service import (
 
 
 MAX_USER_TURNS = 10
+
+DEFAULT_TOKENHARBOR_BASE_URL = "https://tokenharbor.ai/v1"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+
+DEFAULT_TOKENHARBOR_MODEL = "deepseek-v4.1-flash:free"
+DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b"
 
 MEDIA_TOOLS = {
     "search_movie": "movie",
@@ -95,18 +104,15 @@ def extract_media_results(messages: list[dict]) -> list[dict]:
     """Extract media results from the latest relevant tool-call batch."""
 
     for index in range(len(messages) - 1, -1, -1):
-
         message = messages[index]
 
         if message.get("role") != "assistant":
             continue
 
         tool_calls = message.get("tool_calls", [])
-
         relevant_calls = {}
 
         for call in tool_calls:
-
             function = call.get("function", {})
             function_name = function.get("name")
 
@@ -114,7 +120,6 @@ def extract_media_results(messages: list[dict]) -> list[dict]:
                 relevant_calls[call["id"]] = MEDIA_TOOLS[function_name]
 
             elif function_name == "get_personalized_recommendations":
-
                 try:
                     arguments = json.loads(
                         function.get("arguments", "{}")
@@ -133,7 +138,6 @@ def extract_media_results(messages: list[dict]) -> list[dict]:
         media_results = []
 
         for result_message in messages[index + 1:]:
-
             tool_call_id = result_message.get("tool_call_id")
 
             if (
@@ -155,7 +159,6 @@ def extract_media_results(messages: list[dict]) -> list[dict]:
             media_type = relevant_calls[tool_call_id]
 
             for item in result_data:
-
                 if not isinstance(item, dict):
                     continue
 
@@ -170,44 +173,81 @@ def extract_media_results(messages: list[dict]) -> list[dict]:
 
 
 class LocalCompanionService(CompanionService):
-    """Development adapter that calls the backend directly."""
+    """Development adapter with primary and secondary AI providers."""
 
     def __init__(self, user_id: int):
-
         self.user_id = user_id
 
-        api_key = os.getenv("GEMINI_API_KEY")
+        tokenharbor_api_key = os.getenv("TOKENHARBOR_API_KEY")
+        groq_api_key = os.getenv("GROQ_API_KEY")
 
-        if not api_key:
+        if not tokenharbor_api_key:
             raise CompanionError(
                 "The application is not configured correctly. "
-                "Please contact the administrator."
+                "Please check TOKENHARBOR_API_KEY in your .env file."
             )
 
         try:
-
-            self.client = OpenAI(
-                api_key=api_key,
-                base_url=(
-                    "https://generativelanguage.googleapis.com/"
-                    "v1beta/openai/"
-                ),
-                timeout=30.0,
-                max_retries=3,
+            tokenharbor_base_url = os.getenv(
+                "TOKENHARBOR_BASE_URL",
+                DEFAULT_TOKENHARBOR_BASE_URL
             )
+
+            self.primary_client = OpenAI(
+                api_key=tokenharbor_api_key,
+                base_url=tokenharbor_base_url,
+                timeout=30.0,
+                max_retries=0,
+            )
+
+            self.primary_model = os.getenv(
+                "TOKENHARBOR_MODEL",
+                DEFAULT_TOKENHARBOR_MODEL
+            )
+
+            self.fallback_client = None
+            self.fallback_model = None
+
+            if groq_api_key:
+                self.fallback_client = OpenAI(
+                    api_key=groq_api_key,
+                    base_url=GROQ_BASE_URL,
+                    timeout=30.0,
+                    max_retries=0,
+                )
+
+                self.fallback_model = os.getenv(
+                    "GROQ_MODEL",
+                    DEFAULT_GROQ_MODEL
+                )
+
+            self.client = self.primary_client
 
             self.user = get_user(user_id)
 
         except Exception as error:
-
             raise CompanionError(
-                "Could not connect to the companion service. "
-                "Please try again later."
+                "Could not initialize the companion service. "
+                "Please check the API configuration and try again."
             ) from error
 
         if not self.user:
             raise CompanionError(
                 "The development user was not found in the database."
+            )
+
+        if self.fallback_client is None:
+            print(
+                "Groq fallback is not configured. "
+                "Token Harbor DeepSeek will be used as the only AI provider.",
+                flush=True
+            )
+        else:
+            print(
+                "AI providers configured: Token Harbor DeepSeek primary "
+                f"({self.primary_model}), Groq secondary "
+                f"({self.fallback_model}).",
+                flush=True
             )
 
     def get_username(self) -> str:
@@ -225,7 +265,6 @@ class LocalCompanionService(CompanionService):
         """Retrieve rated titles with their TMDB metadata."""
 
         try:
-
             history = get_user_viewing_history(
                 user_id=self.user_id,
                 limit=None
@@ -233,16 +272,13 @@ class LocalCompanionService(CompanionService):
 
             grouped_titles = {}
 
-            # History is ordered newest first.
             for entry in history:
-
                 key = (
                     entry["tmdb_id"],
                     entry["media_type"]
                 )
 
                 if key not in grouped_titles:
-
                     grouped_titles[key] = {
                         "tmdb_id": entry["tmdb_id"],
                         "media_type": entry["media_type"],
@@ -252,14 +288,12 @@ class LocalCompanionService(CompanionService):
 
                 title = grouped_titles[key]
 
-                # Keep the latest non-null rating.
                 if (
                     title["personal_rating"] is None
                     and entry["rating"] is not None
                 ):
                     title["personal_rating"] = entry["rating"]
 
-            # Only show titles that currently have a rating.
             rated_titles = [
                 title
                 for title in grouped_titles.values()
@@ -269,15 +303,12 @@ class LocalCompanionService(CompanionService):
             results = []
 
             for title in rated_titles:
-
                 tmdb_id = title["tmdb_id"]
                 media_type = title["media_type"]
 
                 try:
-
                     if media_type == "movie":
                         details = get_movie_details(tmdb_id)
-
                     else:
                         details = get_tv_details(tmdb_id)
 
@@ -301,7 +332,6 @@ class LocalCompanionService(CompanionService):
                     })
 
                 except Exception as error:
-
                     print(
                         f"Could not retrieve TMDB details for "
                         f"{media_type} {tmdb_id}: {error}",
@@ -328,7 +358,6 @@ class LocalCompanionService(CompanionService):
             return results
 
         except Exception as error:
-
             raise CompanionError(
                 "Could not retrieve your ratings. Please try again."
             ) from error
@@ -339,9 +368,7 @@ class LocalCompanionService(CompanionService):
         media_type: str,
         rating: float
     ) -> bool:
-
         try:
-
             result = update_user_viewing_rating(
                 user_id=self.user_id,
                 tmdb_id=tmdb_id,
@@ -350,13 +377,11 @@ class LocalCompanionService(CompanionService):
             )
 
         except ValueError as error:
-
             raise CompanionError(
                 "Ratings must be a number from 0 to 10."
             ) from error
 
         except Exception as error:
-
             raise CompanionError(
                 "Could not update the rating. Please try again."
             ) from error
@@ -368,9 +393,7 @@ class LocalCompanionService(CompanionService):
         tmdb_id: int,
         media_type: str
     ) -> bool:
-
         try:
-
             result = clear_user_viewing_rating(
                 user_id=self.user_id,
                 tmdb_id=tmdb_id,
@@ -378,7 +401,6 @@ class LocalCompanionService(CompanionService):
             )
 
         except Exception as error:
-
             raise CompanionError(
                 "Could not clear the rating. Please try again."
             ) from error
@@ -386,17 +408,16 @@ class LocalCompanionService(CompanionService):
         return result["success"]
 
     def send_message(self, messages: list[dict]) -> CompanionReply:
-
         full_history = copy.deepcopy(messages)
-
         context_messages = build_context_window(full_history)
-
         context_start = len(context_messages)
 
         try:
-
             reply, context_messages = run_agent(
-                client=self.client,
+                client=self.primary_client,
+                model=self.primary_model,
+                fallback_client=self.fallback_client,
+                fallback_model=self.fallback_model,
                 messages=context_messages,
                 user_id=self.user_id,
             )
@@ -414,39 +435,34 @@ class LocalCompanionService(CompanionService):
             )
 
         except APITimeoutError as error:
-
             raise CompanionError(
-                "The request timed out. Please try again."
+                "The AI providers did not respond in time. Please try again."
             ) from error
 
         except APIConnectionError as error:
-
             raise CompanionError(
-                "Could not connect to the AI service. Please try again."
+                "Could not connect to the AI providers. Please try again."
             ) from error
 
         except AuthenticationError as error:
-
             raise CompanionError(
-                "The AI service authentication failed. "
-                "Please contact the administrator."
+                "AI provider authentication failed. "
+                "Please check the API keys."
             ) from error
 
         except RateLimitError as error:
-
             print(
-                f"Gemini Rate Limit Error: {error}",
+                f"AI provider rate limit error: {error}",
                 flush=True
             )
-
             raise CompanionError(
-                "The AI service is busy. Please wait a moment and try again."
+                "Both AI providers are currently rate-limited. "
+                "Please wait a moment and try again."
             ) from error
 
         except APIStatusError as error:
-
             print(
-                f"Gemini API Error [{error.status_code}]: {error}",
+                f"AI provider API error [{error.status_code}]: {error}",
                 flush=True
             )
 
@@ -461,19 +477,18 @@ class LocalCompanionService(CompanionService):
 
             if error.status_code == 503:
                 message = (
-                    "Gemini is experiencing high demand right now. "
-                    "Please try again in a little while."
+                    "The AI providers are temporarily experiencing "
+                    "high demand. Please try again shortly."
                 )
             else:
                 message = (
-                    "The AI service returned an error. "
+                    "The AI provider returned an error. "
                     "Please try again later."
                 )
 
             raise CompanionError(message) from error
 
         except Exception as error:
-
             print(
                 f"Unexpected agent error: "
                 f"{type(error).__name__}: {error}",

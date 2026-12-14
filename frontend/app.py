@@ -12,7 +12,7 @@ from companion.local_service import LocalCompanionService
 
 from ui.styles import inject_global_styles
 from ui.chat import render_history, submit_message
-from ui.ratings import render_ratings
+from pages.ratings import render_ratings
 
 from pages.home import render_home_page
 from pages.discover import render_discover_page

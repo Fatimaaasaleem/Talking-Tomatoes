@@ -1,1046 +1,719 @@
-# Talking Tomatoes
-### An LLM-Based Tool-Calling Entertainment Recommendation Agent
+# 🍅 Talking Tomatoes
 
-**Talking Tomatoes** is an AI-powered entertainment companion designed to make movie and television discovery more intelligent, conversational, and personalised.
+### Your Personal AI-Powered Movie & TV Companion
 
-Instead of relying on traditional search filters or static recommendation lists, the system uses a Large Language Model (LLM) integrated with a tool-calling agent architecture. The agent understands natural-language requests, determines which tools are needed, retrieves information from external services, interacts with a persistent database, and generates responses using the retrieved information and the user's viewing context.
+Talking Tomatoes is an AI-powered entertainment companion designed to make discovering, tracking, and managing movies and television shows more interactive and personalised.
 
-The system combines conversational AI, tool calling, personalised recommendation algorithms, database-backed memory, and spoiler-aware information retrieval into one entertainment platform.
+Instead of relying on traditional search interfaces, users can communicate naturally with an AI companion to discover content, receive personalised recommendations, manage their watchlists, record viewing history, and rate titles.
 
----
-
-# 1. Project Overview
-
-Finding something worth watching can be surprisingly difficult. Traditional entertainment platforms generally rely on predefined filters, popularity rankings, and recommendation algorithms that primarily present lists of content.
-
-However, users often have more specific requirements than these systems can easily accommodate.
-
-For example:
-
-- "Recommend something similar to Interstellar, but with a darker atmosphere."
-- "I want a psychological thriller with a genuinely unpredictable ending."
-- "Find me a movie that matches my preferences but isn't something I've already watched."
-- "What happened in the latest episode I watched?"
-- "Recommend a series based on the shows I've rated highly."
-
-These requests require more than a conventional search engine.
-
-They require a system that can:
-- Understand natural-language instructions.
-- Interpret user preferences and viewing history.
-- Retrieve relevant entertainment information.
-- Make personalised recommendations.
-- Maintain conversational context.
-- Perform database operations.
-- Respect the user's television viewing progress to prevent spoilers.
-
-Talking Tomatoes addresses these requirements through an LLM-powered conversational agent connected to external tools and a persistent database.
-
-## 1.1 Project Objective
-
-The primary objective is to design and develop an intelligent, personalised entertainment recommendation and conversational system using a tool-calling LLM architecture.
-
-The system aims to provide a unified platform where users can discover movies and television shows, manage their entertainment libraries, receive personalised recommendations, and interact with an AI companion through natural language.
-
-## 1.2 Core Idea
-
-The central idea is to move beyond a traditional recommendation system.
-
-Rather than simply matching users with movies based on predefined criteria, Talking Tomatoes uses an LLM as the reasoning and conversational layer.
-
-The LLM can identify what information or operation is required, select an appropriate tool, receive structured results, and formulate a response.
-
-This makes the system a:
-
-**Hybrid LLM-Based Conversational Recommendation System**
-
-More specifically, it can be described as an:
-
-**LLM-Based Tool-Calling Entertainment Agent.**
+The application combines Large Language Models (LLMs), conversational tool calling, TMDB metadata, a personalised recommendation engine, and a persistent SQLite database to create an integrated entertainment experience.
 
 ---
 
-# 2. Problem Statement
+## Table of Contents
 
-Traditional entertainment discovery systems have several limitations.
-
-### 2.1 Limited Natural-Language Understanding
-
-Conventional discovery interfaces usually require users to select genres, ratings, release years, or other predefined filters.
-
-They may not adequately interpret complex requests involving multiple preferences.
-
-### 2.2 Limited Personalisation
-
-Popular-content recommendations do not necessarily reflect an individual's viewing behaviour, preferences, or personal ratings.
-
-### 2.3 Lack of Conversational Interaction
-
-Traditional recommendation interfaces generally present content without allowing users to discuss recommendations naturally or refine their requests through conversation.
-
-### 2.4 Disconnected User Context
-
-Viewing history, watchlists, ratings, and preferences may exist in separate parts of an application. A conversational assistant needs access to this information to provide meaningful personalised responses.
-
-### 2.5 Television Spoilers
-
-A general-purpose AI assistant may discuss episodes or plot developments beyond the user's current viewing progress.
-
-An entertainment companion should understand what the user has already watched and avoid revealing information from later episodes.
-
-### Proposed Solution
-
-Talking Tomatoes integrates an LLM-powered agent with external entertainment APIs and a persistent database.
-
-This allows the system to combine natural-language understanding with actual data retrieval, personalised recommendation logic, and user-specific context.
+- [Overview](#overview)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
+- [AI Companion Architecture](#ai-companion-architecture)
+- [Algorithms and Core Logic](#algorithms-and-core-logic)
+- [Recommendation System](#recommendation-system)
+- [Database Design](#database-design)
+- [Application Interface](#application-interface)
+- [Project Structure](#project-structure)
+- [Installation and Setup](#installation-and-setup)
+- [Running the Application](#running-the-application)
+- [Running Tests](#running-tests)
+- [Environment Variables](#environment-variables)
+- [Current Limitations](#current-limitations)
+- [Future Improvements](#future-improvements)
 
 ---
 
-# 3. Technologies and Tools
+## Overview
 
-The project uses Python-based technologies and external services.
+Finding something worth watching can be surprisingly difficult.
 
-| Technology | Purpose |
-|---|---|
-| Python | Primary programming language |
-| Gemini LLM | Natural-language understanding, reasoning, and response generation |
-| OpenAI-compatible API client | Communication with the Gemini API |
-| Tool Calling / Function Calling | Allows the LLM to request structured operations |
-| TMDB API | Movie and television metadata and discovery |
-| SQLite | Persistent relational database |
-| Streamlit | Interactive frontend |
-| Pandas / Python data structures | Data handling where required |
-| Pytest | Automated testing |
-| python-dotenv | Environment-variable and API-key management |
+Traditional entertainment platforms generally rely on browsing, predefined filters, and recommendation feeds. Talking Tomatoes introduces a conversational approach where users can describe what they want to watch, discuss their preferences, and manage their entertainment library through natural language.
 
-### 3.1 Gemini LLM
+The application maintains a persistent record of each user's entertainment preferences and viewing activity.
 
-Gemini acts as the language model behind the conversational agent.
+The AI companion can:
 
-Its responsibilities include:
+- Understand natural-language requests.
+- Search for movies and television shows.
+- Retrieve detailed information about titles.
+- Discover similar content.
+- Generate personalised recommendations.
+- Access the user's watchlist and viewing history.
+- Record watched titles and personal ratings.
+- Update library information through conversational interactions.
+- Provide spoiler-conscious information about television shows.
 
-- Understanding user messages.
-- Interpreting entertainment-related requests.
-- Identifying when external information is required.
-- Selecting appropriate tools.
-- Processing tool results.
-- Generating conversational responses.
-- Using available conversation and user context.
-
-The project communicates with Gemini through its OpenAI-compatible API endpoint.
-
-The model is used as the reasoning engine rather than as the source of all entertainment information.
-
-### 3.2 TMDB API
-
-The Movie Database (TMDB) provides external entertainment information.
-
-The application uses TMDB to retrieve information such as:
-
-- Movie details.
-- Television show details.
-- Movie and TV discovery results.
-- Genres.
-- Ratings.
-- Release dates.
-- Posters.
-- Overviews.
-- Similar entertainment titles.
-- Television seasons and episodes.
-
-This reduces reliance on the LLM's potentially outdated or hallucinated knowledge of entertainment titles.
-
-### 3.3 SQLite
-
-SQLite provides persistent storage for user-related information.
-
-It allows the system to retain relevant information between conversations and application sessions.
-
-### 3.4 Streamlit
-
-Streamlit provides the user-facing application.
-
-It connects the conversational agent and backend functionality to an interactive interface without requiring a separate JavaScript frontend or web API framework.
+The goal is to create a companion that understands not only what users want to watch, but also what they have already watched and what they enjoy.
 
 ---
 
-# 4. System Architecture
-
-Talking Tomatoes follows a modular architecture consisting of several interconnected layers.
-
-## 4.1 High-Level Architecture
-
-```text
-                    USER
-                      |
-                      v
-             STREAMLIT FRONTEND
-                      |
-                      v
-             COMPANION SERVICE
-                      |
-                      v
-              LLM-POWERED AGENT
-                  (Gemini)
-                      |
-             Tool Selection / Calling
-                      |
-                      v
-                TOOL EXECUTOR
-                      |
-          +-----------+-----------+
-          |           |           |
-          v           v           v
-       TMDB API   DATABASE    RECOMMENDATION
-                  OPERATIONS     ENGINE
-          |           |           |
-          +-----------+-----------+
-                      |
-                      v
-              STRUCTURED RESULTS
-                      |
-                      v
-                GEMINI LLM
-                      |
-                      v
-             NATURAL-LANGUAGE
-                  RESPONSE
-                      |
-                      v
-               STREAMLIT UI
-```
+## Features
 
-## 4.2 Architectural Components
+### 1. AI Entertainment Companion
 
-### Layer 1: Frontend
+The conversational AI is the central component of Talking Tomatoes.
 
-The Streamlit frontend handles:
+Users can interact with it naturally instead of navigating multiple forms and filters.
 
-- User interaction.
-- Navigation.
-- Conversation display.
-- Movie and TV recommendation cards.
-- Viewing library and ratings interfaces.
-- Displaying retrieved entertainment information.
+Example interactions:
 
-### Layer 2: Companion Service
+- "Recommend some psychological thrillers with unexpected endings."
+- "Find movies similar to Interstellar."
+- "What should I watch based on my previous ratings?"
+- "Add Inception to my watchlist."
+- "I watched Breaking Bad and would rate it 10/10."
+- "Show me the movies I have already watched."
 
-The companion service acts as the connection between the frontend and the backend agent.
+The companion uses an LLM-powered tool-calling architecture to translate conversational requests into actual application operations.
 
-It manages:
+It does not simply generate responses. It can retrieve information and execute supported database operations.
 
-- Conversation messages.
-- Communication with the agent.
-- Returned assistant responses.
-- Retrieved media results.
-- User-specific companion operations.
+### 2. Movie and TV Discovery
 
-### Layer 3: LLM Agent
+Talking Tomatoes integrates with **The Movie Database (TMDB)** to retrieve entertainment metadata.
 
-The agent is responsible for interpreting user requests and deciding which operations are necessary.
+Supported functionality includes:
 
-It uses Gemini to determine whether a request requires:
+- Movie search.
+- Television show search.
+- Genre-based discovery.
+- Release-year filtering.
+- Rating-based filtering.
+- Detailed movie information.
+- Detailed television information.
+- Similar-title discovery.
 
-- A direct conversational response.
-- External entertainment information.
-- Database retrieval.
-- A recommendation operation.
-- A viewing-progress check.
-- A database update.
+Media information includes titles, release dates, genres, descriptions, ratings, and poster information.
 
-### Layer 4: Tool Executor
+### 3. Personalised Recommendations
 
-The tool executor connects the LLM's tool requests to actual Python functions.
+The recommendation system considers user preferences and previous interactions.
 
-It is responsible for:
+Recommendations can take into account:
 
-1. Identifying the requested tool.
-2. Validating and processing its arguments.
-3. Executing the corresponding function.
-4. Returning the result to the agent.
-
-The LLM does not directly execute Python functions or access the database. Tool execution is handled by the application's backend.
-
-### Layer 5: External Services and Database
-
-This layer contains:
-
-- TMDB API integration.
-- SQLite database operations.
-- Personalised recommendation logic.
-- Viewing-history retrieval.
-- Spoiler-protection checks.
-
-Each component has a specific responsibility, making the architecture easier to maintain and extend.
-
----
-
-# 5. Core AI Concepts Used
-
-An important part of this project is the integration of multiple AI and software-engineering concepts.
-
-## 5.1 Large Language Models (LLMs)
-
-A Large Language Model is a neural network trained on large amounts of text to understand and generate human language.
-
-In Talking Tomatoes, Gemini provides the natural-language intelligence required to interact with users.
-
-It allows users to express entertainment preferences conversationally instead of navigating rigid search forms.
-
-For example:
-
-**User:**
-"I want something similar to Inception, but preferably a series."
-
-The LLM interprets the request and determines that television discovery or similarity-based retrieval is required.
-
-It can then request the appropriate tool.
-
-## 5.2 Tool Calling / Function Calling
-
-Tool calling allows an LLM to interact with external functions through structured requests.
-
-Instead of generating an answer entirely from its internal knowledge, the model can request an operation from the application.
-
-For example, the model may generate a structured request resembling:
-
-```json
-{
-    "tool": "search_tv",
-    "arguments": {
-        "query": "Dark"
-    }
-}
-```
-
-The backend receives this request, executes the corresponding Python function, and returns the results.
-
-The LLM then uses those results to formulate its response.
-
-### Why Tool Calling Is Important
-
-Without tool calling, an LLM may generate entertainment information from its training data, which can be outdated or inaccurate.
-
-Tool calling allows the system to retrieve current information from external services and interact with actual application data.
-
-It also makes it possible for the LLM to perform operations instead of merely discussing them.
-
-## 5.3 AI Agent Architecture
-
-A conventional chatbot primarily receives a message and generates a response.
-
-An AI agent has an additional capability: it can select and execute tools to accomplish a task.
-
-Talking Tomatoes follows an agent-based approach.
-
-The general workflow is:
-
-1. Receive the user's message.
-2. Provide the model with the available tools and relevant conversation context.
-3. Let the model determine whether a tool is required.
-4. Execute the selected tool.
-5. Return its output to the model.
-6. Allow the model to interpret the result.
-7. Generate the final response.
-
-The agent uses an iterative tool-execution loop with a maximum of five iterations.
-
-This allows the model to perform multiple related operations when necessary while limiting excessive execution.
-
-## 5.4 Context-Aware Conversational AI
-
-The system maintains conversation messages so the assistant can interpret follow-up requests in context.
-
-For example:
-
-**User:** Recommend a mystery series.
-
-**Assistant:** Here are some mystery series.
-
-**User:** Which one has the highest rating?
-
-The second message depends on the previous conversation.
-
-The assistant needs to understand what "which one" refers to rather than treating the message as an entirely independent request.
-
-The companion service also builds a bounded conversation context window, retaining up to ten recent user turns for the model.
-
-## 5.5 Personalised AI
-
-The agent can use user-specific information retrieved from the database.
-
-This includes:
-
-- Genre preferences.
-- Personal ratings.
-- Viewing history.
-- Library information.
+- Liked genres.
+- Disliked genres.
+- Minimum rating preferences.
+- Existing library entries.
+- Previously watched titles.
 - Recommendation feedback.
 
-This allows the system to produce responses based on more than the user's current message.
+The system excludes titles that users have already added to their library and titles they have explicitly rejected.
 
-## 5.6 Spoiler-Aware AI
+### 4. Watchlist and Personal Library
 
-Spoiler protection combines database-backed viewing progress with restricted information retrieval.
+Users can organise their entertainment collection into different categories.
 
-Instead of relying exclusively on the LLM to avoid spoilers, the backend controls which episode information can be retrieved.
+Supported statuses include:
 
-This is particularly important because language models can otherwise reveal future plot information.
+- Watchlist
+- Currently Watching
+- Completed
+- Dropped
 
----
+Additional functionality includes:
 
-# 6. Tool System
+- Adding movies and television shows.
+- Removing titles.
+- Updating viewing status.
+- Marking favourites.
+- Tracking television viewing progress.
 
-The tool system is one of the most important components of Talking Tomatoes.
+### 5. Viewing History
 
-It provides the connection between the language model and the application's actual functionality.
+The application maintains a separate viewing history containing previously watched titles.
 
-Tools are defined using structured schemas and registered with the agent.
-
-The tool executor maps the model's requests to Python functions.
-
-## 6.1 Entertainment Discovery Tools
-
-These tools allow the agent to retrieve entertainment information.
-
-Their functionality includes:
-
-- Searching for movies.
-- Searching for television shows.
-- Discovering movies using filters.
-- Discovering TV shows using filters.
-- Retrieving detailed movie information.
-- Retrieving detailed TV information.
-- Finding similar titles.
-
-## 6.2 User Database Tools
-
-These tools allow the agent to access user-specific information.
-
-Their functionality includes:
-
-- Retrieving user preferences.
-- Retrieving genre preferences.
-- Accessing the user's library.
-- Retrieving viewing history.
-- Accessing personal ratings.
-- Updating ratings.
-- Clearing ratings.
-- Managing recommendation feedback.
-
-## 6.3 Recommendation Tools
-
-The recommendation functionality allows the agent to retrieve personalised recommendations.
-
-It uses user preferences, feedback, and historical viewing information to identify relevant content.
-
-## 6.4 Spoiler-Safe Television Tools
-
-These tools allow the agent to retrieve television episode and season information while respecting the user's recorded viewing progress.
-
-They include:
-
-- Spoiler-safe episode details.
-- Spoiler-safe season details.
-
-The system does not expose unrestricted raw episode-retrieval functions to the LLM.
-
-## 6.5 Tool Execution Workflow
-
-```text
-User Request
-     |
-     v
-Gemini Interprets Request
-     |
-     v
-Selects Appropriate Tool
-     |
-     v
-Structured Tool Call
-     |
-     v
-Tool Executor
-     |
-     v
-Python Function Executes
-     |
-     v
-Result Returned to Gemini
-     |
-     v
-Final Conversational Response
-```
-
-This separation ensures that the LLM handles language and decision-making while the backend handles actual execution.
-
----
-
-# 7. Personalised Recommendation System
-
-Talking Tomatoes includes a personalised recommendation engine implemented in:
-
-`src/tools/recommendations.py`
-
-The recommendation system is designed to move beyond popularity-based suggestions.
-
-It considers information about the user's entertainment preferences and behaviour.
-
-## 7.1 Recommendation Inputs
-
-The recommendation engine considers several types of user information.
-
-### Genre Preferences
-
-Users can express interest in genres such as:
-
-- Action
-- Comedy
-- Drama
-- Horror
-- Romance
-- Science Fiction
-- Thriller
-
-These preferences help identify potentially relevant content.
-
-### Personal Ratings
-
-The system uses personal ratings to understand how users evaluate previously watched content.
-
-Higher-rated titles can contribute positive signals.
-
-Lower-rated titles can contribute negative signals.
-
-### Viewing History
-
-Previously watched content is used to understand the user's viewing behaviour.
-
-The system also excludes titles already present in the user's library or viewing history from recommendation results.
-
-### Recommendation Feedback
-
-The system supports feedback about recommendations.
-
-Positive and negative feedback can influence subsequent recommendation results.
-
-## 7.2 Recommendation Generation
-
-The recommendation engine combines candidates from several sources:
-
-1. Popular entertainment discovery.
-2. Content matching liked genres.
-3. Similar titles based on positively rated or positively received content.
-4. Similar titles based on highly rated viewing history.
-
-It also considers negative signals from low-rated content.
-
-The resulting candidates are scored and ranked.
-
-## 7.3 Recommendation Scoring
-
-The system uses a scoring approach that considers:
-
-- Genre preference matches.
-- Positive recommendation feedback.
-- Positive viewing-history signals.
-- Negative viewing-history signals.
-- TMDB ratings.
-
-The resulting recommendation score is used to rank candidates.
-
-The engine then returns the highest-ranked results within the requested limit.
-
-**Important:** This is a personalised, rule-based recommendation approach integrated with an LLM agent. It is not a separately trained machine-learning recommendation model.
-
-## 7.4 Movie and TV Recommendations
-
-The recommendation engine supports both:
-
-- Movie recommendations.
-- Television recommendations.
-
-The frontend can retrieve recommendations from both categories and combine them into a unified homepage recommendation section.
-
-## 7.5 Recommendation Workflow
-
-```text
-User Information
-      |
-      v
-Genre Preferences
-Personal Ratings
-Viewing History
-Recommendation Feedback
-      |
-      v
-Candidate Generation
-      |
-      v
-Candidate Scoring
-      |
-      v
-Ranking
-      |
-      v
-Exclude Previously Seen Content
-      |
-      v
-Personalised Recommendations
-```
-
----
-
-# 8. Persistent Database and User Context
-
-Talking Tomatoes uses SQLite to maintain user-specific information.
-
-This is essential because personalisation requires the system to retain information beyond an individual conversation.
-
-## 8.1 Database Responsibilities
-
-The database supports the storage and retrieval of:
-
-- User information.
-- User preferences.
-- Genre preferences.
-- Entertainment library entries.
-- Viewing history.
-- Personal ratings.
-- Viewing progress.
-- Recommendation feedback.
-
-## 8.2 User Library
-
-The application supports different library statuses:
-
-| Status | Description |
-|---|---|
-| Watchlist | Content the user wants to watch |
-| Watching | Content currently being watched |
-| Completed | Content the user has finished |
-| Dropped | Content the user has stopped watching |
-
-Library entries also support favourite status.
-
-## 8.3 Viewing History
-
-Viewing history records previously watched content.
-
-This information can be used to:
-
-- Improve recommendation relevance.
-- Avoid recommending already watched titles.
-- Provide context for entertainment conversations.
-- Associate personal ratings with watched titles.
-
-## 8.4 Personal Ratings
-
-Users can assign ratings to movies and television shows.
+Users can record viewing activity through the AI companion.
 
 The system supports:
 
-- Retrieving rated titles.
-- Updating an existing rating.
-- Clearing a rating.
+- Recording watched movies and shows.
+- Maintaining viewing timestamps.
+- Recording personal ratings.
+- Supporting multiple viewing events.
+- Retrieving recent viewing activity.
 
-Rating operations are associated with the user's viewing-history records.
+Viewing history and library status are maintained separately to preserve their distinct purposes.
 
-Clearing a rating does not remove the viewing-history entry. This preserves the distinction between rating a title and having watched it.
+### 6. Personal Ratings
 
-## 8.5 Viewing Progress
+Users can rate movies and television shows on a scale of 0–10.
 
-For television shows, the database tracks the user's current season and episode.
+The My Ratings section provides:
 
-The project's progress convention is:
+- A collection of personally rated titles.
+- Personal rating information.
+- TMDB metadata.
+- Rating updates.
+- Rating removal without deleting viewing history.
 
-**Current season and current episode represent the last episode the user has watched.**
+### 7. Spoiler-Conscious TV Companion
 
-This convention is important for spoiler protection.
+The companion includes television-specific functionality designed to respect the user's viewing progress.
 
----
+It can retrieve season and episode information while considering the user's recorded progress.
 
-# 9. Spoiler Protection System
+The application uses the convention that the current season and episode represent the last episode watched.
 
-One of the distinctive features of Talking Tomatoes is its episode-aware spoiler protection.
+This helps the companion avoid revealing information from episodes beyond the user's recorded progress.
 
-A normal conversational LLM may discuss plot developments beyond a user's current viewing progress.
+### 8. Recommendation Feedback
 
-Simply instructing a language model not to reveal spoilers is not sufficient protection.
+Users can provide feedback on recommendations.
 
-Talking Tomatoes addresses this through backend-controlled information retrieval.
+Supported feedback categories:
 
-## 9.1 How It Works
+- Liked
+- Disliked
+- Not Interested
 
-The system retrieves the user's recorded television progress from the database.
+Feedback is stored persistently and used by the recommendation system to refine future suggestions.
 
-It then checks whether the requested episode or season is safe to discuss.
+### 9. Conversation Management
 
-### Example
+The application supports conversational interactions through:
 
-Suppose a user has watched:
+- Home companion.
+- Dedicated AI chat interface.
+- Conversation history within the active session.
+- New conversation functionality.
+- Conversation reset functionality.
 
-- Season 1
-- Episode 5
-
-The system treats Season 1, Episode 5 as the user's latest watched episode.
-
-The assistant can discuss:
-
-- Season 1, Episodes 1–5.
-- Previously watched seasons.
-
-It must not reveal information from:
-
-- Season 1, Episode 6 onward.
-- Future seasons.
-- Unwatched specials.
-
-## 9.2 Backend-Level Protection
-
-The spoiler-protection system includes:
-
-- User progress retrieval.
-- Episode-watched checks.
-- Spoiler-safe episode detail retrieval.
-- Spoiler-safe season detail retrieval.
-
-The raw unrestricted TMDB episode and season retrieval functions are not exposed to the LLM as ordinary tools.
-
-Instead, the agent receives only the spoiler-safe versions.
-
-This makes spoiler protection a backend enforcement mechanism rather than merely a prompt instruction.
-
-## 9.3 Why This Matters
-
-This approach demonstrates an important AI engineering principle:
-
-**Critical application constraints should be enforced by the system architecture, not left entirely to the language model.**
-
-The LLM can generate the conversation, but the backend determines which information is permitted to reach it.
+The companion also maintains a bounded conversation context to prevent unlimited conversation growth.
 
 ---
 
-# 10. Conversational Companion
+## Technology Stack
 
-The conversational companion is the primary interaction layer of Talking Tomatoes.
+| Technology | Purpose |
+|---|---|
+| Python | Core application development |
+| Streamlit | Interactive frontend |
+| SQLite | Persistent relational database |
+| OpenAI-compatible API | LLM communication |
+| DeepSeek | Primary AI provider |
+| Groq | Secondary AI provider |
+| TMDB API | Movie and television metadata |
+| Requests / HTTP client | External API communication |
+| Pytest | Automated testing |
+| Git & GitHub | Version control |
 
-Users can communicate with the assistant naturally rather than navigating through multiple search forms.
+The AI providers are accessed through an OpenAI-compatible client interface, allowing the application to communicate with different providers using a consistent API structure.
 
-## 10.1 Conversational Capabilities
+---
 
-The companion supports entertainment-related interactions such as:
+## System Architecture
 
-- Movie discovery.
-- TV show discovery.
-- Similar-title searches.
-- Entertainment recommendations.
-- Movie and TV information retrieval.
-- Questions about viewing history.
-- Questions about personal ratings.
-- Preference-aware suggestions.
-- Spoiler-safe television discussions.
+Talking Tomatoes follows a modular architecture that separates the user interface, AI functionality, external API communication, and database operations.
 
-## 10.2 Contextual Conversations
-
-The companion retains recent conversation messages.
-
-This allows it to handle follow-up requests and maintain continuity.
-
-For example:
+### High-Level Architecture
 
 ```text
-User:
-Recommend a dark mystery movie.
-
-Assistant:
-Here are some options...
-
-User:
-Find me something similar to the second one.
-
-Assistant:
-Interprets the reference and retrieves similar titles.
+                 USER
+                   |
+                   v
+          STREAMLIT FRONTEND
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+      UI PAGES         AI CHAT INTERFACE
+          |                 |
+          |                 v
+          |          COMPANION SERVICE
+          |                 |
+          |                 v
+          |           AI AGENT
+          |                 |
+          |          TOOL EXECUTOR
+          |                 |
+          |       +---------+---------+
+          |       |                   |
+          |       v                   v
+          |    TMDB API          DATABASE TOOLS
+          |       |                   |
+          |       v                   v
+          |   MEDIA DATA          SQLITE DB
+          |                           |
+          +---------------------------+
 ```
 
-## 10.3 Error Handling
+### Architectural Components
 
-The application includes user-friendly handling for common API and connectivity problems.
+**Frontend Layer**
+
+Responsible for rendering pages, handling user interactions, and displaying entertainment information.
+
+**Companion Service Layer**
+
+Provides a consistent interface between the frontend and AI functionality.
+
+**AI Agent Layer**
+
+Processes conversational requests and determines which tools are required.
+
+**Tool Execution Layer**
+
+Executes supported operations, including media searches, recommendation retrieval, and database interactions.
+
+**TMDB Integration Layer**
+
+Retrieves movie and television metadata.
+
+**Database Layer**
+
+Maintains persistent user preferences, library information, viewing history, ratings, and recommendation feedback.
+
+---
+
+## AI Companion Architecture
+
+The AI companion uses an iterative tool-calling architecture.
+
+Rather than relying entirely on the LLM to answer questions from its internal knowledge, the agent can request application tools to retrieve accurate information and perform operations.
+
+### Agent Workflow
+
+1. The user submits a natural-language message.
+2. The message is added to the conversation context.
+3. The LLM analyses the request.
+4. If additional information or an action is required, the model generates a tool call.
+5. The tool executor identifies and executes the requested operation.
+6. The tool result is returned to the LLM.
+7. The LLM processes the result and can request additional tools when necessary.
+8. The final response is returned to the frontend.
+
+The tool-calling process is bounded by a maximum iteration limit to prevent uncontrolled execution loops.
+
+### Supported Tool Categories
+
+**Media Discovery**
+- Movie search.
+- TV search.
+- Movie discovery.
+- TV discovery.
+- Movie details.
+- TV details.
+- Similar-title discovery.
+
+**User Information**
+- Retrieve user preferences.
+- Retrieve personal library.
+- Retrieve viewing history.
+- Retrieve recommendation feedback.
+
+**Library Management**
+- Add titles.
+- Update library status.
+- Manage favourites.
+- Remove titles.
+
+**Viewing Management**
+- Record viewing activity.
+- Update personal ratings.
+- Clear personal ratings.
+
+**Recommendations**
+- Retrieve personalised recommendations.
+- Record recommendation feedback.
+- Remove recommendation feedback.
+
+**Television Information**
+- Retrieve season information.
+- Retrieve episode information.
+- Respect recorded viewing progress.
+
+---
+
+## Algorithms and Core Logic
+
+Talking Tomatoes combines conversational AI with deterministic application logic.
+
+The following algorithms and techniques form the core of its functionality.
+
+### 1. Iterative LLM Tool-Calling Algorithm
+
+The AI companion follows an iterative execution process.
+
+Conceptually:
+
+```python
+messages = conversation_history
+
+for iteration in range(MAX_ITERATIONS):
+
+    response = llm.generate(messages)
+
+    if not response.contains_tool_calls:
+        return response.content
+
+    for tool_call in response.tool_calls:
+
+        result = execute_tool(tool_call)
+
+        messages.append(result)
+
+return final_response
+```
+
+The actual implementation includes provider communication, message formatting, tool-call handling, and error management.
+
+**Purpose:**
+
+Allows the AI to perform multiple operations within one conversational request rather than relying on a single model response.
+
+For example, a request for personalised recommendations may require retrieving preferences, checking existing library entries, and obtaining movie candidates.
+
+### 2. Preference-Based Recommendation Filtering
+
+The recommendation engine uses user-defined preferences and database information to identify relevant candidates.
+
+The process considers:
+
+- Preferred genres.
+- Excluded genres.
+- Minimum TMDB rating preferences.
+- Existing library entries.
+- Previous negative recommendation feedback.
+
+Conceptually:
+
+```text
+Candidate Titles
+       |
+       v
+Apply Genre Preferences
+       |
+       v
+Apply Minimum Rating
+       |
+       v
+Exclude Existing Library Titles
+       |
+       v
+Exclude Disliked Titles
+       |
+       v
+Exclude Not Interested Titles
+       |
+       v
+Return Recommendations
+```
+
+This is a rule-based filtering approach supported by TMDB discovery capabilities.
+
+It does not require training a separate machine-learning model.
+
+### 3. Similarity-Based Media Discovery
+
+The application uses TMDB's similar-title functionality to discover content related to a selected movie or television show.
+
+This allows users to explore titles based on an existing title rather than manually specifying every preference.
+
+The similarity calculations themselves are provided by TMDB; Talking Tomatoes integrates the resulting metadata into its discovery workflow.
+
+### 4. Viewing History Deduplication
+
+Viewing history can contain multiple records for the same title because users may watch something more than once.
+
+For summary and taste-analysis purposes, duplicate title entries are grouped using:
+
+```python
+(tmdb_id, media_type)
+```
+
+This distinguishes movies and television shows even when their identifiers overlap.
+
+The grouping process:
+
+1. Retrieves viewing history.
+2. Groups records by TMDB ID and media type.
+3. Preserves the latest relevant viewing information.
+4. Uses the latest available non-null personal rating.
+5. Produces a unique-title collection.
+
+This prevents repeated viewing events from artificially increasing the number of unique titles in the user's collection.
+
+### 5. Personal Rating Aggregation
+
+The ratings system retrieves viewing-history records and groups them by title.
+
+Because multiple viewing events may exist, the system selects the latest non-null rating for each unique title.
+
+This ensures that the My Ratings page displays one current personal rating per title instead of duplicating titles for every viewing event.
+
+### 6. Conversation Context Management
+
+The AI companion maintains a bounded conversation context.
+
+A maximum number of recent user turns is retained to balance:
+
+- Conversation continuity.
+- Context relevance.
+- API token usage.
+- Response efficiency.
+
+Older conversation content is excluded from the active context window when the configured limit is exceeded.
+
+### 7. Spoiler Protection Logic
+
+The television companion uses stored viewing progress to establish a boundary for spoiler-sensitive responses.
+
+The user's recorded progress identifies the last watched season and episode.
+
+Information beyond that progress should not be revealed by spoiler-sensitive episode and season tools.
+
+### 8. Database Validation and Integrity
+
+Database operations use validation and relational constraints to maintain consistent records.
 
 Examples include:
 
-- API timeouts.
-- Connection failures.
-- Authentication errors.
-- Rate-limit errors.
-- Temporary service unavailability.
+- Validating user identifiers.
+- Validating TMDB identifiers.
+- Restricting media types to supported values.
+- Validating personal ratings between 0 and 10.
+- Restricting recommendation feedback to supported categories.
+- Maintaining user-specific database operations.
+- Using parameterised SQL queries.
 
-This prevents many external-service failures from appearing as unhandled application errors.
-
----
-
-# 11. Frontend Application
-
-Talking Tomatoes uses Streamlit to provide an interactive entertainment platform.
-
-The frontend follows a dark, cinematic visual theme.
-
-## 11.1 Home
-
-The homepage acts as the central dashboard.
-
-It includes:
-
-- Welcome banner.
-- AI companion interaction.
-- Personalised recommendations.
-
-The companion can be accessed directly from the homepage.
-
-## 11.2 Discover
-
-The Discover section is intended to provide a dedicated entertainment discovery experience.
-
-## 11.3 My Watchlist
-
-The Watchlist section is intended to provide access to saved titles that the user wants to watch.
-
-## 11.4 My Library
-
-The Library section is intended to organise entertainment content by viewing status.
-
-## 11.5 Chat with AI
-
-The dedicated conversational interface allows users to interact with the entertainment companion.
-
-It displays conversation history and retrieved media cards.
-
-## 11.6 My Ratings
-
-The ratings interface allows users to view and manage their personal ratings.
-
-## 11.7 Profile & Settings
-
-This section is intended to provide access to user-related settings and preferences.
-
-**Implementation status:** The homepage, AI interaction, recommendation display, chat interface, and ratings functionality have been integrated. The remaining navigation sections are part of the frontend development roadmap and should not be presented as fully implemented until their functionality is completed.
+These mechanisms reduce invalid data entry and help preserve database integrity.
 
 ---
 
-# 12. Project Structure
+## Recommendation System
 
-The project follows a modular Python structure.
+The recommendation system is an important component of Talking Tomatoes.
+
+It combines external media discovery with user-specific preference information.
+
+### Recommendation Inputs
+
+| Input | Description |
+|---|---|
+| Liked Genres | Genres preferred by the user |
+| Disliked Genres | Genres the user wants to avoid |
+| Minimum Rating | Minimum acceptable TMDB rating |
+| Personal Library | Titles already stored by the user |
+| Recommendation Feedback | Previous likes and dislikes |
+| Media Type | Movie or television show |
+
+### Recommendation Process
+
+The system retrieves candidate titles through TMDB and applies preference-based filtering.
+
+Titles already present in the user's library are excluded.
+
+Titles marked as disliked or not interested are also excluded.
+
+The resulting recommendations are returned to the AI companion, which presents them in a conversational format.
+
+### Important Technical Distinction
+
+The current recommendation engine is a **preference-based, rule-driven recommendation system**.
+
+It is not currently a trained collaborative-filtering model, neural recommendation model, or matrix-factorisation system.
+
+The LLM provides the conversational interface and helps interpret user intent, while application logic and TMDB handle recommendation retrieval and filtering.
+
+This separation makes recommendation behaviour easier to understand, test, and maintain.
+
+---
+
+## Database Design
+
+Talking Tomatoes uses SQLite for persistent data storage.
+
+The database separates different types of user information into dedicated tables.
+
+### Core Database Entities
+
+| Entity | Purpose |
+|---|---|
+| Users | Stores user account information |
+| User Preferences | Stores entertainment preferences |
+| User Genres | Stores liked and disliked genres |
+| User Library | Stores watchlist and library entries |
+| Viewing History | Records viewing events |
+| Recommendation Feedback | Stores user feedback on recommendations |
+
+### User Library
+
+The library maintains information such as:
+
+- TMDB ID.
+- Media type.
+- Viewing status.
+- Favourite status.
+- Television viewing progress.
+- Date added.
+
+### Viewing History
+
+Viewing history is maintained separately from the library.
+
+It supports:
+
+- Multiple viewing events.
+- Viewing timestamps.
+- Personal ratings.
+- User-specific history retrieval.
+
+### Recommendation Feedback
+
+Recommendation feedback records a user's interaction with a suggested title.
+
+The system supports:
+
+- Liked.
+- Disliked.
+- Not Interested.
+
+Feedback can be updated or removed.
+
+### Data Integrity
+
+Database operations use SQLite transactions, validation, parameterised queries, and relational constraints where appropriate.
+
+User-specific queries ensure that operations are scoped to the relevant user.
+
+---
+
+## Application Interface
+
+Talking Tomatoes uses Streamlit to provide an interactive application.
+
+The interface follows a dark, cinema-inspired visual theme with warm charcoal backgrounds and tomato-coral accents.
+
+### Application Pages
+
+| Page | Functionality |
+|---|---|
+| Home | Main entertainment dashboard and companion |
+| Discover | Movie and TV discovery |
+| My Watchlist | Manage saved entertainment |
+| My Library | View collection, viewing history, and taste statistics |
+| Chat with AI | Dedicated conversational interface |
+| Profile & Settings | Profile information and conversation settings |
+| My Ratings | View, update, and clear personal ratings |
+
+The application uses reusable components for media cards, shared styling, and conversational interactions.
+
+---
+
+## Project Structure
+
+The application follows a modular Python structure.
 
 ```text
 Talking-Tomatoes/
 │
+├── companion/
+│   ├── local_service.py
+│   └── service.py
+│
 ├── frontend/
 │   ├── app.py
-│   ├── config.py
-│   │
-│   ├── companion/
-│   │   ├── service.py
-│   │   ├── local_service.py
-│   │   └── __init__.py
-│   │
-│   └── ui/
-│       ├── chat.py
-│       ├── cards.py
-│       ├── ratings.py
-│       └── __init__.py
+│   └── pages/
+│
+├── pages/
+│   ├── home.py
+│   ├── discover.py
+│   ├── watchlist.py
+│   ├── my_library.py
+│   ├── ratings.py
+│   └── settings.py
+│
+├── ui/
+│   ├── cards.py
+│   ├── chat.py
+│   ├── components.py
+│   ├── ratings.py
+│   └── styles.py
 │
 ├── src/
-│   ├── agent/
-│   │   ├── agent.py
-│   │   ├── tool_executor.py
-│   │   └── prompts.py
-│   │
-│   ├── tools/
-│   │   ├── movie_discovery.py
-│   │   ├── database_tools.py
-│   │   ├── recommendations.py
-│   │   └── tool_schemas.py
-│   │
 │   ├── database/
-│   │   ├── schema.py
-│   │   └── operations.py
+│   │   ├── operations.py
+│   │   └── ...
 │   │
-│   └── services/
-│       └── tmdb_client.py
+│   └── ...
 │
 ├── tests/
-│   ├── test_agent.py
-│   ├── test_agent_db.py
-│   ├── test_companion_ratings.py
-│   ├── test_db.py
-│   ├── test_movie_discovery.py
-│   ├── test_recommendations.py
-│   ├── test_spoiler_protection.py
-│   └── test_tool_executor.py
 │
+├── config.py
+├── requirements.txt
 ├── .env
 ├── .gitignore
-├── requirements.txt
 └── README.md
 ```
 
-*Note: This is a simplified overview of the main project modules, not an exhaustive listing of every repository file.*
-
-## 12.1 Important Modules
-
-| File | Responsibility |
-|---|---|
-| `src/agent/agent.py` | Main LLM agent and tool-calling loop |
-| `src/agent/tool_executor.py` | Executes requested tools |
-| `src/agent/prompts.py` | Agent instructions and behavioural constraints |
-| `src/tools/movie_discovery.py` | Movie and television discovery |
-| `src/tools/database_tools.py` | Database-backed agent tools |
-| `src/tools/recommendations.py` | Personalised recommendation engine |
-| `src/tools/tool_schemas.py` | Structured tool definitions |
-| `src/database/schema.py` | Database schema |
-| `src/database/operations.py` | Database operations |
-| `src/services/tmdb_client.py` | TMDB API integration |
-| `frontend/app.py` | Main Streamlit application |
-| `frontend/companion/local_service.py` | Local companion service and Gemini integration |
-| `frontend/ui/chat.py` | Chat interface and media display |
-| `frontend/ui/cards.py` | Reusable movie and TV cards |
-| `frontend/ui/ratings.py` | Ratings interface |
+*The structure above illustrates the main application modules. Update individual filenames and folders to match the final repository.*
 
 ---
 
-# 13. Testing and Quality Assurance
+## Installation and Setup
 
-Automated testing is an important part of the project.
-
-Pytest is used to verify individual components and their interactions.
-
-## 13.1 Agent Testing
-
-Tests cover:
-
-- Agent behaviour.
-- Tool selection and execution.
-- Database-integrated agent operations.
-
-## 13.2 Database Testing
-
-Tests cover:
-
-- Database operations.
-- User-specific data isolation.
-- Rating updates.
-- Rating removal.
-- Viewing-history behaviour.
-- Input validation.
-
-## 13.3 Recommendation Testing
-
-Tests cover:
-
-- Personalised recommendation generation.
-- Recommendation ranking and filtering.
-- User-specific recommendation behaviour.
-- Exclusion of previously watched or saved titles.
-
-## 13.4 Spoiler Protection Testing
-
-Tests cover:
-
-- Previously watched episodes.
-- The current episode.
-- Unwatched future episodes.
-- Missing viewing progress.
-- Future seasons.
-- Special episodes.
-- User-specific viewing progress.
-
-## 13.5 Companion Testing
-
-Tests cover:
-
-- Companion service operations.
-- Rating integration.
-- Conversation-related functionality.
-
-## 13.6 Running the Tests
-
-Run the complete test suite from the project root:
-
-```bash
-pytest -v
-```
-
-Run a specific test module:
-
-```bash
-pytest tests/test_recommendations.py -v
-```
-
-Run spoiler-protection tests:
-
-```bash
-pytest tests/test_spoiler_protection.py -v
-```
-
-The project has passed its existing automated test suite during development. Normal conversational behaviour also requires manual verification against the live Gemini service.
-
----
-
-# 14. Installation and Setup
-
-## 14.1 Prerequisites
-
-Before running the application, ensure that you have:
-
-- Python installed.
-- Git installed.
-- A Gemini API key.
-- A TMDB API credential.
-
-## 14.2 Clone the Repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Fatimaaasaleem/Talking-Tomatoes.git
+```
 
+Navigate into the project:
+
+```bash
 cd Talking-Tomatoes
 ```
 
-## 14.3 Create a Virtual Environment
+### 2. Create a Virtual Environment
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it on Windows:
+Activate it on Windows PowerShell:
 
 ```powershell
-.venv\Scripts\activate
+.venv\Scripts\Activate.ps1
 ```
 
-## 14.4 Install Dependencies
+### 3. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## 14.5 Configure Environment Variables
+### 4. Configure Environment Variables
 
 Create a `.env` file in the project root.
 
-Add the API credentials using the variable names expected by the project's configuration and TMDB client.
+Add the required API credentials and configuration values.
 
-For example:
+Example:
 
 ```env
-GEMINI_API_KEY=your_gemini_api_key
+DEEPSEEK_API_KEY=your_deepseek_api_key
+GROQ_API_KEY=your_groq_api_key
+
+DEEPSEEK_MODEL=your_configured_primary_model
+GROQ_MODEL=your_configured_secondary_model
+
 TMDB_API_KEY=your_tmdb_api_key
 ```
 
-Do not upload API keys or other secrets to GitHub.
+Use the exact environment-variable names and default model values defined in the current configuration files.
 
-The actual TMDB variable name must match the one read by `src/services/tmdb_client.py`.
+Never commit API keys or other secrets to GitHub.
 
-## 14.6 Run the Application
+### 5. Run the Application
 
 From the project root:
 
@@ -1048,257 +721,107 @@ From the project root:
 python -m streamlit run frontend/app.py
 ```
 
-Streamlit will start the application and provide a local browser address.
+The application will open in your browser.
 
 ---
 
-# 15. Key Design Decisions
+## Running Tests
 
-Several architectural decisions shape the system.
+Talking Tomatoes includes automated tests for its database operations, recommendation functionality, AI agent, tool execution, and companion services.
 
-## 15.1 LLM Instead of Hardcoded Conversation Logic
+Run the complete test suite:
 
-An LLM provides flexibility when interpreting natural-language entertainment requests.
+```bash
+pytest -q
+```
 
-The application does not need to implement a separate hardcoded conversation path for every possible user question.
+For more detailed output:
 
-## 15.2 Tool Calling Instead of Unrestricted LLM Responses
+```bash
+pytest -v
+```
 
-The LLM does not independently invent database results or retrieve external API information.
+The test suite covers functionality such as:
 
-It requests structured operations through registered tools.
-
-This separates language understanding from application execution.
-
-## 15.3 Persistent Database Instead of Temporary Conversation Context
-
-Conversation history alone is insufficient for long-term personalisation.
-
-The database stores user preferences, ratings, library entries, and viewing progress independently of the current conversation.
-
-## 15.4 Backend-Enforced Spoiler Protection
-
-Spoiler restrictions are implemented through controlled data retrieval rather than relying exclusively on the model's instructions.
-
-## 15.5 Modular Architecture
-
-The agent, tools, database, external API integration, companion service, and frontend are separated into different modules.
-
-This makes individual components easier to test, maintain, and extend.
-
-## 15.6 Streamlit for Frontend Development
-
-Streamlit allows the project to remain primarily Python-based.
-
-It also provides a practical way to integrate the conversational agent and backend services without introducing an unnecessary frontend framework.
-
----
-
-# 16. Current Implementation Status
-
-The project has progressed through several development phases.
-
-| Phase | Description | Status |
-|---|---|---|
-| 1 | Agent Fundamentals | Completed |
-| 2 | TMDB Integration and Discovery | Completed |
-| 3 | Database and Persistent User Context | Completed |
-| 4 | Personalisation and Recommendations | Completed |
-| 5 | Spoiler-Aware TV Companion | Completed |
-| 6 | Frontend Integration and Refinement | In Progress |
-| 7 | Final Testing, Security and Deployment | Pending |
-
-### Completed Functionality
-
-- Gemini-powered conversational agent.
-- Tool-calling architecture.
-- Structured tool schemas.
-- Tool execution system.
-- TMDB movie and TV discovery.
-- Movie and TV detail retrieval.
-- Similar-title discovery.
-- SQLite database integration.
-- Persistent user context.
-- User preferences and genre preferences.
+- Database operations.
+- User data isolation.
+- Library management.
 - Viewing history.
-- User library statuses.
-- Personal ratings.
-- Rating updates and clearing.
-- Personalised movie recommendations.
-- Personalised TV recommendations.
-- Recommendation feedback integration.
-- Previously watched content exclusion.
-- Spoiler-safe episode retrieval.
-- Spoiler-safe season retrieval.
-- Streamlit homepage.
-- Homepage AI interaction.
-- Chat interface.
-- Reusable media cards.
-- Homepage recommendation display.
-- Ratings interface.
+- Rating updates and validation.
+- Movie and television discovery.
+- Personalised recommendations.
+- Recommendation feedback.
+- AI agent behaviour.
+- Tool execution.
+- Companion functionality.
 
-### Remaining Development Work
-
-- Complete Discover page.
-- Complete My Watchlist page.
-- Complete My Library page.
-- Complete Profile & Settings page.
-- Add remaining homepage sections.
-- Improve responsive behaviour.
-- Complete final end-to-end testing.
-- Review deployment configuration.
-- Perform final security checks.
+External API behaviour should also be tested separately because automated unit tests do not necessarily verify live provider availability.
 
 ---
 
-# 17. Limitations
+## Environment Variables
 
-Although Talking Tomatoes combines several AI and software-engineering concepts, some limitations remain.
+| Variable | Purpose |
+|---|---|
+| `DEEPSEEK_API_KEY` | Primary AI provider authentication |
+| `GROQ_API_KEY` | Secondary AI provider authentication |
+| `DEEPSEEK_MODEL` | Configured primary model |
+| `GROQ_MODEL` | Configured secondary model |
+| `TMDB_API_KEY` | TMDB API authentication |
 
-### Dependence on External Services
+Some variables may have defaults defined in the application configuration.
 
-The application relies on Gemini and TMDB.
+The secondary AI provider must be configured for fallback availability.
 
-API downtime, rate limits, authentication problems, and network failures can affect functionality.
-
-### LLM Response Reliability
-
-LLMs can misunderstand ambiguous requests or generate inaccurate conversational explanations.
-
-Tool calling reduces reliance on generated factual information but does not eliminate all model-related errors.
-
-### Recommendation Scope
-
-The current recommendation engine uses preference signals, viewing history, feedback, similarity, and TMDB ratings.
-
-It is not a deep-learning recommendation model trained on a large user-item interaction dataset.
-
-### User Context
-
-Personalisation depends on the availability and quality of information stored in the user's database records.
-
-Limited viewing history or preferences may produce less personalised recommendations.
-
-### Frontend Completion
-
-Some navigation sections and planned homepage features are not yet fully implemented.
-
-### Live API Verification
-
-Automated tests can validate backend logic, but live conversational behaviour and external API integration also require manual testing.
+Automatic provider failover should be verified under actual provider failure conditions before production deployment.
 
 ---
 
-# 18. Future Enhancements
+## Current Limitations
 
-There are several ways the system could be extended.
+Talking Tomatoes is an actively developed project.
 
-## 18.1 Improved Recommendation Intelligence
+Current development considerations include:
 
-Potential improvements include:
-
-- More advanced hybrid recommendation techniques.
-- User-item interaction modelling.
-- Collaborative filtering.
-- Content-based recommendation improvements.
-- Recommendation explanations.
-- More sophisticated feedback processing.
-
-## 18.2 Improved Conversational Memory
-
-The system could maintain longer-term conversational preferences and structured entertainment interests.
-
-This would allow the assistant to recognise patterns across multiple sessions.
-
-## 18.3 Expanded Entertainment Categories
-
-The platform could eventually support:
-
-- Books.
-- Music.
-- Documentaries.
-- Anime.
-- Podcasts.
-
-## 18.4 Enhanced User Profiles
-
-Additional profile functionality could include:
-
-- Custom genre preferences.
-- Personal recommendation settings.
-- Viewing statistics.
-- Favourite categories.
-- Personal entertainment summaries.
-
-## 18.5 Improved Recommendation Explanations
-
-The assistant could explain why a particular title was recommended by referencing:
-
-- Matching genres.
-- Similarity to highly rated titles.
-- Previous positive feedback.
-- User viewing preferences.
-
-## 18.6 Deployment
-
-The application could be deployed as a publicly accessible web application with appropriate environment configuration, database persistence, and security controls.
+- The application currently uses a development user configuration.
+- Full production authentication and account management are not yet implemented.
+- AI provider availability depends on external API services and usage limits.
+- TMDB metadata depends on external API availability.
+- Automatic provider failover requires dedicated integration testing.
+- The recommendation system currently uses preference-based filtering rather than a trained machine-learning recommendation model.
+- Deployment and production configuration remain separate from local development.
 
 ---
 
-# 19. Project Significance
+## Future Improvements
 
-Talking Tomatoes demonstrates how a general-purpose Large Language Model can be integrated with external services, application tools, and persistent data to create a specialised conversational system.
+Potential future development includes:
 
-Its significance lies in the combination of several concepts:
-
-1. **Conversational AI:** Users interact with the application using natural language.
-2. **LLM-Based Agents:** The model can select and invoke tools to perform tasks.
-3. **Function Calling:** Structured requests connect language-model reasoning to executable application functionality.
-4. **Personalised Recommendation Systems:** User preferences and behaviour influence content discovery.
-5. **Persistent Context:** Database-backed information enables continuity across sessions.
-6. **Context-Aware Retrieval:** The system uses user-specific information when retrieving entertainment data.
-7. **Safety-Constrained Retrieval:** Backend spoiler protection limits access to future episode information.
-
-Rather than building another chatbot that only generates text, the project demonstrates how an LLM can act as the reasoning interface for a functional software system.
-
----
-
-# 20. Conclusion
-
-Talking Tomatoes explores the integration of Large Language Models with traditional software systems to create a more intelligent and personalised entertainment experience.
-
-By combining Gemini, tool calling, TMDB, SQLite, and a personalised recommendation engine, the system allows users to discover and discuss entertainment through natural conversation.
-
-Its agent-based architecture enables the LLM to interact with real application functionality rather than relying solely on its internal knowledge.
-
-The addition of persistent user context and backend-enforced spoiler protection further demonstrates how an LLM can be integrated into a specialised application with meaningful constraints.
-
-Ultimately, Talking Tomatoes represents an implementation of an:
-
-**LLM-Based Tool-Calling Entertainment Agent with Personalised Recommendation Capabilities.**
+- Full user authentication and account management.
+- Multi-user production support.
+- Improved recommendation ranking.
+- More advanced preference-learning mechanisms.
+- Enhanced recommendation explanations.
+- Expanded viewing analytics.
+- Improved conversation persistence.
+- Production deployment.
+- Additional automated integration tests.
+- More robust provider failover and monitoring.
 
 ---
 
-## Project Information
+## Acknowledgements
 
-**Project Name:** Talking Tomatoes
+- **The Movie Database (TMDB)** for movie and television metadata.
+- **DeepSeek** for primary LLM functionality.
+- **Groq** for secondary LLM provider integration.
+- **Streamlit** for the interactive frontend framework.
+- **Python and SQLite** for application logic and persistent data storage.
 
-**Technical Classification:** LLM-Based Tool-Calling Entertainment Agent
+This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-**Project Category:** Conversational AI / Intelligent Recommendation Systems
+---
 
-**Primary Language:** Python
+## License
 
-**LLM:** Gemini
-
-**External Data Source:** TMDB
-
-**Database:** SQLite
-
-**Frontend:** Streamlit
-
-**Testing Framework:** Pytest
-
-**Repository:** https://github.com/Fatimaaasaleem/Talking-Tomatoes
-
-**Developer:** Fatima Saleem
+Add the project's chosen license here before distributing the application.

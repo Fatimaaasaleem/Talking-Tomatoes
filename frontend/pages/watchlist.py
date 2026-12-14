@@ -1,4 +1,3 @@
-
 """Watchlist and library management page."""
 
 import streamlit as st
@@ -8,6 +7,7 @@ from src.database.operations import (
     update_library_status,
     set_library_favourite,
     remove_from_library,
+    add_viewing_history,
 )
 
 from ui.components import (
@@ -34,6 +34,13 @@ def handle_library_action(action, entry, title, user_id):
         update_library_status(
             user_id, tmdb_id, media_type, "completed"
         )
+
+        add_viewing_history(
+            user_id,
+            tmdb_id,
+            media_type,
+        )
+
         message = f"{title} marked as completed."
 
     elif action == "Dropped":
@@ -138,7 +145,10 @@ def render_library_section(
         with st.container():
             st.markdown(f"**{title}**")
 
-            col1, col2, col3 = st.columns(3)
+            col1, col2, col3 = st.columns(
+                3,
+                vertical_alignment="bottom",
+            )
 
             with col1:
                 statuses = [
@@ -179,7 +189,7 @@ def render_library_section(
                         f"fav_{status}_{entry['tmdb_id']}_"
                         f"{entry['media_type']}"
                     ),
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     handle_library_action(
                         "Toggle favourite",
@@ -195,7 +205,7 @@ def render_library_section(
                         f"remove_{status}_{entry['tmdb_id']}_"
                         f"{entry['media_type']}"
                     ),
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     handle_library_action(
                         "Remove",

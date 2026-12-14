@@ -1,5 +1,13 @@
+"""Talking Tomatoes tool-calling agent."""
 
 import json
+
+from openai import (
+    APIConnectionError,
+    APIStatusError,
+    APITimeoutError,
+    RateLimitError,
+)
 
 from src.agent.tool_executor import (
     execute_tool,
@@ -20,19 +28,13 @@ from src.tools.tool_schemas import (
     GET_TV_DETAILS_TOOL,
     GET_SIMILAR_MOVIES_TOOL,
     GET_SIMILAR_TV_TOOL,
-
-    # Database read schemas
     GET_USER_PREFERENCES_TOOL,
     GET_USER_LIBRARY_TOOL,
     GET_USER_VIEWING_HISTORY_TOOL,
     GET_USER_RECOMMENDATION_FEEDBACK_TOOL,
     GET_PERSONALIZED_RECOMMENDATIONS_TOOL,
-
-    # Spoiler-safe TV schemas
     GET_SPOILER_SAFE_TV_EPISODE_DETAILS_TOOL,
     GET_SPOILER_SAFE_TV_SEASON_DETAILS_TOOL,
-
-    # Database write schemas
     UPDATE_USER_PREFERENCES_TOOL,
     ADD_USER_GENRE_PREFERENCE_TOOL,
     REMOVE_USER_GENRE_PREFERENCE_TOOL,
@@ -49,16 +51,22 @@ from src.tools.tool_schemas import (
 )
 
 
-MODEL = "gemini-4-hydrogen"
+MODEL = "deepseek-v4.1-flash:free"
 MAX_ITERATIONS = 5
 
+RETRYABLE_STATUS_CODES = {
+    408,
+    409,
+    425,
+    429,
+    500,
+    502,
+    503,
+    504,
+}
 
-# ==========================================
-# AVAILABLE TOOL SCHEMAS
-# ==========================================
 
 AVAILABLE_SCHEMAS = [
-    # TMDB tools
     SUPPORTED_GENRES_TOOL,
     SEARCH_MOVIE_TOOL,
     SEARCH_TV_TOOL,
@@ -69,18 +77,15 @@ AVAILABLE_SCHEMAS = [
     GET_SIMILAR_MOVIES_TOOL,
     GET_SIMILAR_TV_TOOL,
 
-    # Database read schemas
     GET_USER_PREFERENCES_TOOL,
     GET_USER_LIBRARY_TOOL,
     GET_USER_VIEWING_HISTORY_TOOL,
     GET_USER_RECOMMENDATION_FEEDBACK_TOOL,
     GET_PERSONALIZED_RECOMMENDATIONS_TOOL,
 
-    # Spoiler-safe TV schemas
     GET_SPOILER_SAFE_TV_EPISODE_DETAILS_TOOL,
     GET_SPOILER_SAFE_TV_SEASON_DETAILS_TOOL,
 
-    # Database write schemas
     UPDATE_USER_PREFERENCES_TOOL,
     ADD_USER_GENRE_PREFERENCE_TOOL,
     REMOVE_USER_GENRE_PREFERENCE_TOOL,
@@ -95,6 +100,21 @@ AVAILABLE_SCHEMAS = [
     RECORD_RECOMMENDATION_FEEDBACK_TOOL,
     REMOVE_USER_RECOMMENDATION_FEEDBACK_TOOL,
 ]
+
+
+def _is_retryable_provider_error(error):
+    """Check whether a provider failure should trigger fallback."""
+
+    if isinstance(
+        error,
+        (APITimeoutError, APIConnectionError, RateLimitError)
+    ):
+        return True
+
+    if isinstance(error, APIStatusError):
+        return error.status_code in RETRYABLE_STATUS_CODES
+
+    return False
 
 
 # ==========================================
@@ -117,23 +137,32 @@ def handle_pending_confirmation(messages, user_id):
     if last_message.get("role") != "user":
         return None
 
-    user_reply = (last_message.get("content") or "").strip().lower()
+    user_reply = (
+        last_message.get("content") or ""
+    ).strip().lower()
 
-    if user_reply not in ("yes", "y", "confirm", "no", "n", "cancel"):
+    if user_reply not in (
+        "yes", "y", "confirm", "no", "n", "cancel"
+    ):
         return None
 
     if user_reply in ("no", "n", "cancel"):
+
         cancel_pending_action(user_id)
 
-        response_text = "No problem. I've cancelled the requested change."
+        response_text = (
+            "No problem. I've cancelled the requested change."
+        )
 
     else:
+
         result = confirm_pending_action(
             user_id=user_id,
             action_id=pending_action["action_id"]
         )
 
         if not result["success"]:
+
             response_text = (
                 "I couldn't complete that change: "
                 f"{result.get('message', 'Unknown error')}"
@@ -143,12 +172,14 @@ def handle_pending_confirmation(messages, user_id):
             isinstance(result.get("result"), dict)
             and result["result"].get("success") is False
         ):
+
             response_text = (
                 "I couldn't make that change because no matching "
                 "record was found in your data."
             )
 
         else:
+
             response_text = (
                 "Done! Your requested change has been saved successfully."
             )
@@ -165,10 +196,16 @@ def handle_pending_confirmation(messages, user_id):
 # AGENT EXECUTION
 # ==========================================
 
-def run_agent(client, messages, user_id=None):
-    """Run the Talking Tomatoes tool-calling agent."""
+def run_agent(
+    client,
+    messages,
+    user_id=None,
+    model=MODEL,
+    fallback_client=None,
+    fallback_model=None,
+):
+    """Run the agent with automatic secondary-provider fallback."""
 
-    # Handle confirmations before calling the LLM.
     confirmation_response = handle_pending_confirmation(
         messages,
         user_id
@@ -177,18 +214,62 @@ def run_agent(client, messages, user_id=None):
     if confirmation_response is not None:
         return confirmation_response
 
+    active_client = client
+    active_model = model
+
+    fallback_available = (
+        fallback_client is not None
+        and bool(fallback_model)
+    )
+
+    provider_switched = False
+
     for iteration in range(MAX_ITERATIONS):
 
-        response = client.chat.completions.create(
-            model=MODEL,
-            messages=messages,
-            tools=AVAILABLE_SCHEMAS,
-            tool_choice="auto"
-        )
+        while True:
+
+            try:
+
+                response = active_client.chat.completions.create(
+                    model=active_model,
+                    messages=messages,
+                    tools=AVAILABLE_SCHEMAS,
+                    tool_choice="auto"
+                )
+
+                break
+
+            except Exception as error:
+
+                if (
+                    fallback_available
+                    and not provider_switched
+                    and _is_retryable_provider_error(error)
+                ):
+
+                    active_client = fallback_client
+                    active_model = fallback_model
+                    provider_switched = True
+
+                    print(
+                        "Primary AI provider failed. Switching to "
+                        f"secondary model: {active_model}. "
+                        f"Reason: {type(error).__name__}",
+                        flush=True
+                    )
+
+                    continue
+
+                raise
 
         message = response.choices[0].message
 
+        # ======================================
+        # NORMAL ASSISTANT RESPONSE
+        # ======================================
+
         if not message.tool_calls:
+
             messages.append({
                 "role": "assistant",
                 "content": message.content
@@ -204,7 +285,10 @@ def run_agent(client, messages, user_id=None):
             if tool_call.function.name in WRITE_TOOLS
         ]
 
-        # Reject batches containing both read and write operations.
+        # ======================================
+        # PREVENT MULTIPLE WRITE OPERATIONS
+        # ======================================
+
         if write_calls and len(tool_calls) > 1:
 
             messages.append(
@@ -212,6 +296,7 @@ def run_agent(client, messages, user_id=None):
             )
 
             for tool_call in tool_calls:
+
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tool_call.id,
@@ -236,6 +321,10 @@ def run_agent(client, messages, user_id=None):
 
             return response_text, messages
 
+        # ======================================
+        # EXECUTE TOOL CALLS
+        # ======================================
+
         messages.append(
             message.model_dump(exclude_none=True)
         )
@@ -245,12 +334,14 @@ def run_agent(client, messages, user_id=None):
         for tool_call in tool_calls:
 
             try:
+
                 tool_result = execute_tool(
                     tool_call,
                     user_id=user_id
                 )
 
             except Exception as error:
+
                 tool_result = json.dumps({
                     "error": str(error)
                 })
@@ -262,16 +353,23 @@ def run_agent(client, messages, user_id=None):
             })
 
             try:
+
                 result_data = json.loads(tool_result)
 
             except (json.JSONDecodeError, TypeError):
+
                 result_data = None
 
             if (
                 isinstance(result_data, dict)
                 and result_data.get("pending_confirmation")
             ):
+
                 pending_confirmation = True
+
+        # ======================================
+        # DATABASE WRITE CONFIRMATION
+        # ======================================
 
         if pending_confirmation:
 
