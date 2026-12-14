@@ -611,51 +611,129 @@ The application uses reusable components for media cards, shared styling, and co
 
 ## Project Structure
 
-The application follows a modular Python structure.
+Talking Tomatoes follows a modular architecture that separates the frontend, conversational AI services, agent execution, database operations, external API integration, and automated testing.
 
 ```text
 Talking-Tomatoes/
 │
-├── companion/
-│   ├── local_service.py
-│   └── service.py
-│
 ├── frontend/
+│   │
+│   ├── companion/
+│   │   ├── local_service.py
+│   │   └── service.py
+│   │
+│   ├── dev/
+│   │   └── preview_cards.py
+│   │
+│   ├── pages/
+│   │   ├── discover.py
+│   │   ├── home.py
+│   │   ├── my_library.py
+│   │   ├── ratings.py
+│   │   ├── settings.py
+│   │   └── watchlist.py
+│   │
+│   ├── ui/
+│   │   ├── cards.py
+│   │   ├── chat.py
+│   │   ├── components.py
+│   │   ├── ratings.py
+│   │   └── styles.py
+│   │
 │   ├── app.py
-│   └── pages/
-│
-├── pages/
-│   ├── home.py
-│   ├── discover.py
-│   ├── watchlist.py
-│   ├── my_library.py
-│   ├── ratings.py
-│   └── settings.py
-│
-├── ui/
-│   ├── cards.py
-│   ├── chat.py
-│   ├── components.py
-│   ├── ratings.py
-│   └── styles.py
+│   ├── config.py
+│   └── requirements.txt
 │
 ├── src/
-│   ├── database/
-│   │   ├── operations.py
-│   │   └── ...
 │   │
-│   └── ...
+│   ├── agent/
+│   │   ├── prompts.py
+│   │   └── tool_executor.py
+│   │
+│   ├── database/
+│   │   ├── connection.py
+│   │   ├── operations.py
+│   │   └── schema.py
+│   │
+│   ├── services/
+│   │   └── tmdb_client.py
+│   │
+│   └── tools/
+│       ├── database_tools.py
+│       ├── movie_discovery.py
+│       ├── recommendations.py
+│       └── tool_schemas.py
 │
 ├── tests/
 │
-├── config.py
-├── requirements.txt
+├── data/
+│   └── talking_tomatoes.db
+│
+├── .streamlit/
 ├── .env
 ├── .gitignore
+├── requirements.txt
+├── run_groq.py
 └── README.md
 ```
 
-*The structure above illustrates the main application modules. Update individual filenames and folders to match the final repository.*
+### Directory Responsibilities
+
+**`frontend/` — Application Interface**
+
+Contains the Streamlit application and all frontend functionality.
+
+- `app.py`: Main application entry point, session initialization, navigation, and page routing.
+- `pages/`: Individual application pages, including Home, Discover, Watchlist, My Library, My Ratings, and Profile & Settings.
+- `ui/`: Reusable interface components, media cards, chat rendering, rating components, and global styling.
+- `companion/`: Service interfaces and the local AI companion implementation.
+- `dev/`: Development utilities and UI previews.
+- `config.py`: Frontend configuration.
+
+**`src/agent/` — AI Agent**
+
+Contains the conversational agent's instructions and tool execution logic.
+
+- `prompts.py`: System prompts and behavioural instructions for the AI companion.
+- `tool_executor.py`: Handles LLM tool calls, executes requested operations, and manages iterative agent interactions.
+
+**`src/database/` — Database Layer**
+
+Responsible for SQLite database connectivity, schema definition, and data operations.
+
+- `connection.py`: Database connection management.
+- `schema.py`: Database table definitions and relationships.
+- `operations.py`: Database operations for users, preferences, libraries, viewing history, ratings, and recommendation feedback.
+
+**`src/services/` — External Services**
+
+- `tmdb_client.py`: Communicates with TMDB to retrieve movie and television metadata.
+
+**`src/tools/` — Application Tools**
+
+Contains the operations exposed to the AI agent.
+
+- `database_tools.py`: Provides database-related functionality to the agent.
+- `movie_discovery.py`: Handles movie and television discovery operations.
+- `recommendations.py`: Implements recommendation retrieval and filtering logic.
+- `tool_schemas.py`: Defines the tool specifications and parameters available to the LLM.
+
+**`tests/` — Automated Testing**
+
+Contains tests covering database operations, AI agent functionality, tool execution, discovery, recommendations, and companion services.
+
+**`data/` — Local Data Storage**
+
+Contains the SQLite database used for persistent application data during local development.
+
+**Root Configuration Files**
+
+- `requirements.txt`: Root-level Python dependencies.
+- `frontend/requirements.txt`: Frontend-specific dependency file.
+- `.env`: Environment variables and API credentials. Must not be committed.
+- `.gitignore`: Specifies files and directories excluded from version control.
+- `run_groq.py`: Groq-related execution or development utility.
+- `.streamlit/`: Streamlit application configuration.
 
 ---
 
